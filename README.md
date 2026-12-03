@@ -2,6 +2,8 @@
 
 Kişisel abonelikleri, faturaları ve taksitli ödemeleri takip etmek için geliştirilmiş sade ve çok kullanıcılı web uygulaması.
 
+**Canlı Demo:** [aboneliktakip.app](https://aboneliktakip.app)
+
 ## Özellikler
 
 - **Abonelik ve Taksit Takibi:** Aylık, yıllık, tek seferlik veya belirli taksit sayısına sahip ödemeleri yönetme; taksitli ödemelerde kalan tutarı yıllık maliyete doğru yansıtma.
