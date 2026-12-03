@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giriş - Abonelik Takip</title>
+  <link rel="stylesheet" href="/tema.css">
+  <script>try { const t = localStorage.getItem("abonelik_tema"); if (t) document.documentElement.dataset.tema = t; } catch {}</script>
+  <style>
+    body { max-width: 380px; margin: 60px auto; padding: 16px; }
+    form { display: grid; gap: 12px; }
+    label { display: flex; flex-direction: column; font-size: .85rem; gap: 4px; }
+    input, button { font: inherit; padding: 8px 10px; border-radius: 6px; box-sizing: border-box; }
+    button { cursor: pointer; background: var(--vurgu); color: #fff; border-color: var(--vurgu); }
+    .sifre-kutu { position: relative; display: flex; align-items: center; }
+    .sifre-kutu input { width: 100%; padding-right: 40px; }
+    .sifre-kutu input::-ms-reveal, .sifre-kutu input::-ms-clear { display: none; }
+    .sifre-goz {
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+      background: transparent; color: inherit; border: none; padding: 6px;
+      display: inline-flex; align-items: center; justify-content: center; opacity: .65;
+    }
+    .sifre-goz svg[hidden] { display: none; }
+    .sifre-goz:hover { opacity: 1; background: #8882; }
+    [hidden] { display: none !important; }
+    #mesaj { min-height: 1.3em; color: #f87171; }
+    #mesaj.bilgi { color: #4ade80; }
+    .alt-baglantilar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>Abonelik Takip</h1>
+  <h2 id="baslik">Giriş yap</h2>
+
+  <form id="form">
+    <label>E-posta <input id="email" type="email" required autocomplete="email"></label>
+    <label id="kodEtiket" hidden>6 haneli sıfırlama kodu
+      <input id="kod" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="123456" autocomplete="one-time-code" disabled>
+    </label>
+    <label id="sifreEtiket"><span id="sifreBaslik">Şifre</span>
+      <div class="sifre-kutu">
+        <input id="sifre" type="password" required minlength="8" autocomplete="current-password">
+        <button id="sifreGosterBtn" class="sifre-goz" type="button" aria-label="Şifreyi göster" aria-pressed="false" title="Şifreyi göster">
+          <svg id="gozAcik" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <svg id="gozKapali" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+          </svg>
+        </button>
+      </div>
+    </label>
+    <button id="gonder" type="submit">Giriş yap</button>
+  </form>
+  <p id="mesaj"></p>
+  <p class="alt-baglantilar">
+    <a href="#" id="gecis">Hesabın yok mu? Kayıt ol</a>
+    <a href="#" id="unuttum">Şifremi unuttum</a>
+  </p>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let mod = "giris"; // "giris", "kayit", "sifirla-istek", "sifirla-onay"
+
+    function mesajYaz(metin, bilgiMi = false) {
+      $("mesaj").textContent = metin || "";
+      $("mesaj").classList.toggle("bilgi", Boolean(bilgiMi && metin));
+    }
+
+    function modAyarla(yeniMod, koruMesaj = false) {
+      mod = yeniMod;
+      const istek = mod === "sifirla-istek";
+      const onay = mod === "sifirla-onay";
+      const giris = mod === "giris";
+
+      $("baslik").textContent = istek || onay ? "Şifre sıfırla" : giris ? "Giriş yap" : "Kayıt ol";
+      $("gonder").textContent = istek ? "Kod gönder" : onay ? "Şifreyi güncelle" : giris ? "Giriş yap" : "Kayıt ol";
+      $("gecis").textContent = istek || onay
+        ? "← Giriş ekranına dön"
+        : giris ? "Hesabın yok mu? Kayıt ol" : "Zaten hesabın var mı? Giriş yap";
+      $("unuttum").hidden = !giris;
+
+      $("kodEtiket").hidden = !onay;
+      $("kod").disabled = !onay;
+      $("kod").required = onay;
+
+      $("sifreEtiket").hidden = istek;
+      $("sifre").disabled = istek;
+      $("sifre").required = !istek;
+      $("sifreBaslik").textContent = onay ? "Yeni şifre" : "Şifre";
+      $("sifre").autocomplete = giris ? "current-password" : "new-password";
+
+      if (!koruMesaj) mesajYaz("");
+    }
+
+    $("sifreGosterBtn").addEventListener("click", () => {
+      const goster = $("sifre").type === "password";
+      $("sifre").type = goster ? "text" : "password";
+      $("gozAcik").hidden = goster;
+      $("gozKapali").hidden = !goster;
+      $("sifreGosterBtn").setAttribute("aria-pressed", String(goster));
+      $("sifreGosterBtn").setAttribute("aria-label", goster ? "Şifreyi gizle" : "Şifreyi göster");
+      $("sifreGosterBtn").title = goster ? "Şifreyi gizle" : "Şifreyi göster";
+    });
+
+    $("gecis").addEventListener("click", (e) => {
+      e.preventDefault();
+      if (mod === "sifirla-istek" || mod === "sifirla-onay") {
+        $("kod").value = "";
+        modAyarla("giris");
+      } else {
+        modAyarla(mod === "giris" ? "kayit" : "giris");
+      }
+    });
+
+    $("unuttum").addEventListener("click", (e) => {
+      e.preventDefault();
+      $("sifre").value = "";
+      modAyarla("sifirla-istek");
+    });
+
+    $("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      mesajYaz("");
+      $("gonder").disabled = true;
+
+      try {
+        let adres = "/api/giris";
+        let govde = { email: $("email").value, sifre: $("sifre").value };
+
+        if (mod === "kayit") {
+          adres = "/api/kayit";
+        } else if (mod === "sifirla-istek") {
+          adres = "/api/sifre-sifirla/istek";
+          govde = { email: $("email").value };
+        } else if (mod === "sifirla-onay") {
+          adres = "/api/sifre-sifirla/onay";
+          govde = { email: $("email").value, kod: $("kod").value, yeniSifre: $("sifre").value };
+        }
+
+        const r = await fetch(adres, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(govde),
+        });
+        const veri = await r.json();
+        if (!r.ok) throw new Error(veri.hata || "Bir hata oluştu.");
+
+        if (mod === "sifirla-istek") {
+          modAyarla("sifirla-onay", true);
+          mesajYaz(veri.mesaj || "Sıfırlama kodu gönderildi.", true);
+          $("kod").focus();
+          return;
+        }
+        location.href = "/";
+      } catch (hata) {
+        mesajYaz(hata.message);
+      } finally {
+        $("gonder").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

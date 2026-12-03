@@ -1,0 +1,64 @@
+:root,
+:root[data-tema="gece"] {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  --bg: #0b1120;
+  --kart: #111827;
+  --kutu: #1a2334;
+  --kenar: #2a364c;
+  --yazi: #e5e7eb;
+  --vurgu: #3b82f6;
+  --vurgu-yumusak: #3b82f61f;
+  --vurgu-kenar: #3b82f655;
+}
+
+:root[data-tema="zumrut"] {
+  --bg: #071310;
+  --kart: #0d1f1a;
+  --kutu: #132b24;
+  --kenar: #22443a;
+  --yazi: #e6f4ef;
+  --vurgu: #059669;
+  --vurgu-yumusak: #10b9811f;
+  --vurgu-kenar: #10b98155;
+}
+
+:root[data-tema="indigo"] {
+  --bg: #0f0b1a;
+  --kart: #181229;
+  --kutu: #221a38;
+  --kenar: #362a56;
+  --yazi: #ede9fe;
+  --vurgu: #7c3aed;
+  --vurgu-yumusak: #8b5cf61f;
+  --vurgu-kenar: #8b5cf655;
+}
+
+:root[data-tema="antrasit"] {
+  --bg: #121212;
+  --kart: #1c1c1e;
+  --kutu: #262629;
+  --kenar: #3a3a3f;
+  --yazi: #f3f4f6;
+  --vurgu: #ea580c;
+  --vurgu-yumusak: #f973161f;
+  --vurgu-kenar: #f9731655;
+}
+
+body {
+  background: var(--bg);
+  color: var(--yazi);
+}
+
+input, select, button {
+  background: var(--kutu);
+  color: var(--yazi);
+  border: 1px solid var(--kenar);
+}
+
+input:focus, select:focus {
+  outline: 1px solid var(--vurgu);
+  border-color: var(--vurgu);
+}
+
+a { color: var(--vurgu); }

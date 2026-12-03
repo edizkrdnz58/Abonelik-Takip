@@ -1,0 +1,9 @@
+.env
+node_modules/
+yedek/
+otomatik-yedek/
+eski/
+goc.js
+*.db
+*.db-shm
+*.db-wal

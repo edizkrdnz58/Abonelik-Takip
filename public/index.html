@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abonelik Takip</title>
+  <link rel="stylesheet" href="/tema.css">
+  <script>try { const t = localStorage.getItem("abonelik_tema"); if (t) document.documentElement.dataset.tema = t; } catch {}</script>
+  <style>
+    body { max-width: 820px; margin: 0 auto; padding: 16px; }
+    h1 { margin-top: 0; }
+    section { background: var(--kart); border: 1px solid var(--kenar); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    .ozet { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .ozet div { background: var(--kutu); border-radius: 8px; padding: 10px; }
+    .ozet b { display: block; font-size: 1.15rem; margin-top: 4px; }
+    .ozet-ust { margin-bottom: 12px; }
+    .sekme { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 2px 0 6px; font-size: 1.15rem; font-weight: 700; opacity: .55; }
+    .sekme:hover { opacity: .85; }
+    .sekme.aktif { opacity: 1; border-bottom-color: var(--vurgu); }
+    .gecmis-liste { max-height: 220px; overflow-y: auto; margin-top: 10px; }
+    .gecmis-satir { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--kenar); }
+    .gecmis-satir:last-child { border-bottom: none; }
+    .gecmis-satir small { display: block; opacity: .75; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+    label { display: flex; flex-direction: column; font-size: .85rem; gap: 4px; }
+    input, select, button { font: inherit; padding: 7px 10px; border-radius: 6px; box-sizing: border-box; max-width: 100%; }
+    button { cursor: pointer; }
+    button.ana { background: var(--vurgu); color: #fff; border-color: var(--vurgu); }
+    button.tehlike { color: #f87171; }
+    #mesaj { margin: 8px 0 0; color: #f87171; }
+    #mesaj:empty, .form-hata:empty { display: none; }
+    .form-hata { grid-column: 1 / -1; margin: 0; color: #f87171; font-size: .9rem; }
+    .kayit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--kenar); }
+    .kayit:last-child { border-bottom: none; }
+    .bilgi { flex: 1 1 240px; min-width: 0; }
+    .bilgi small { display: block; opacity: .75; }
+    .kayit-sag { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+    .kayit-sag button { font-size: .88rem; }
+    .durum { font-size: .82rem; padding: 3px 9px; border-radius: 99px; background: var(--kutu); white-space: nowrap; }
+    .durum.gecikmis { background: #dc2626; color: #fff; }
+    .durum.yaklasan { background: #f59e0b; color: #000; }
+    .liste-araclar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin-top: 12px; }
+    .liste-araclar input, .liste-araclar select { width: 100%; min-width: 0; }
+    .liste-araclar[hidden] { display: none; }
+    .geri-al-cubuk { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--vurgu-yumusak); border: 1px solid var(--vurgu-kenar); font-size: .9rem; }
+    .geri-al-cubuk[hidden] { display: none; }
+    .geri-al-islemler { display: flex; align-items: center; gap: 6px; }
+    .geri-al-islemler button { font-size: .85rem; padding: 4px 10px; }
+    #geriAlKapatBtn { background: transparent; border-color: transparent; padding: 4px 6px; opacity: .6; }
+    #geriAlKapatBtn:hover { opacity: 1; background: var(--kutu); }
+    .ust { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #bildirimBolumu { border-color: var(--vurgu-kenar); }
+    #bildirimBolumu .ust h2 { margin: 0; }
+    .bildirim-islemler { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .bildirim-islemler button { font-size: .85rem; }
+    .sil-onay { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .85rem; }
+    .sil-onay[hidden] { display: none; }
+    #bildirimListe { margin-top: 10px; }
+    #bildirimListe.kaydirmali { max-height: 240px; overflow-y: auto; }
+    .bildirim { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--kenar); border-radius: 6px; line-height: 1.4; }
+    .bildirim:last-child { border-bottom: none; }
+    .bildirim + .bildirim { margin-top: 4px; }
+    .bildirim.yeni { font-weight: 600; background: var(--vurgu-yumusak); }
+    .bildirim small { font-weight: 400; opacity: .7; }
+    .bildirim-icerik { flex: 1; min-width: 0; }
+    .satir-menu { position: relative; flex-shrink: 0; }
+    .uc-nokta-btn { background: transparent; border: 1px solid transparent; padding: 4px 8px; font-size: 1.05rem; line-height: 1; opacity: .75; }
+    .uc-nokta-btn:hover, .uc-nokta-btn[aria-expanded="true"] { background: var(--kutu); opacity: 1; }
+    .satir-menu-liste { position: absolute; right: 0; top: calc(100% + 4px); min-width: 130px; background: var(--kart); color: var(--yazi); border: 1px solid var(--kenar); border-radius: 8px; padding: 4px; box-shadow: 0 4px 14px #0006; display: flex; flex-direction: column; gap: 2px; z-index: 20; }
+    .satir-menu-liste.ustte { top: auto; bottom: calc(100% + 4px); }
+    .satir-menu-liste[hidden] { display: none; }
+    .satir-menu-liste button { width: 100%; text-align: left; background: transparent; border: none; padding: 6px 10px; font-size: .85rem; }
+    .satir-menu-liste button:hover { background: var(--kutu); }
+    .sayfa-ust { margin-bottom: 16px; }
+    .sayfa-ust h1 { margin: 0; }
+    .ust-sag { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
+    .ust-sag button, .ikon-btn { height: 36px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+    #ayarAcBtn, .ikon-btn { width: 36px; padding: 0; }
+    #ayarAcBtn svg { display: block; transition: transform .2s ease; }
+    #ayarAcBtn:hover svg { transform: rotate(30deg); }
+    #cikisBtn { padding: 0 12px; }
+    @media (max-width: 600px) {
+      .sayfa-ust { align-items: flex-start; flex-wrap: nowrap; }
+      .sayfa-ust h1 { font-size: 1.4rem; white-space: nowrap; line-height: 36px; }
+      .ust-sag { flex: 1; min-width: 0; gap: 6px 8px; }
+      #kullanici { order: 3; flex-basis: 100%; text-align: right; font-size: .85rem; opacity: .75; overflow-wrap: anywhere; }
+      .liste-araclar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .liste-araclar input { grid-column: 1 / -1; }
+      .kayit-sag { width: 100%; justify-content: flex-end; }
+      .kayit-sag .durum { margin-right: auto; }
+      .grafik-kutu { flex-direction: column; align-items: stretch; }
+      .grafik-halka { margin: 0 auto; }
+    }
+    dialog.modal { width: min(460px, calc(100% - 32px)); border: 1px solid var(--kenar); border-radius: 12px; padding: 16px; background: var(--kart); color: var(--yazi); box-shadow: 0 12px 32px #0008; }
+    dialog.modal::backdrop { background: #0008; }
+    dialog.modal h2, dialog.modal h3 { margin: 0; }
+    .ayar-sekmeler { display: flex; gap: 6px; margin-top: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--kenar); }
+    .ayar-sekme { padding: 7px 14px; border-radius: 99px; font-size: .88rem; border: 1px solid transparent; background: transparent; opacity: .75; }
+    .ayar-sekme:hover { opacity: 1; background: var(--kutu); }
+    .ayar-sekme.aktif { opacity: 1; font-weight: 600; border-color: var(--vurgu); background: var(--vurgu-yumusak); }
+    .ayar-panel { margin-top: 14px; display: grid; gap: 12px; }
+    .ayar-satir { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--kenar); border-radius: 8px; background: var(--kutu); }
+    .ayar-satir-bilgi { display: grid; gap: 2px; min-width: 0; }
+    .ayar-satir-bilgi small { font-size: .78rem; opacity: .72; }
+    .ayar-grup { display: grid; gap: 8px; }
+    .ayar-grup-baslik { font-size: .8rem; font-weight: 600; opacity: .72; text-transform: uppercase; letter-spacing: .04em; }
+    .anahtar { appearance: none; -webkit-appearance: none; width: 40px; height: 22px; border-radius: 99px; background: var(--kenar); border: 1px solid var(--kenar); position: relative; cursor: pointer; flex-shrink: 0; transition: background .18s, border-color .18s; padding: 0; }
+    .anahtar::before { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--yazi); transition: transform .18s; }
+    .anahtar:checked { background: var(--vurgu); border-color: var(--vurgu); }
+    .anahtar:checked::before { transform: translateX(18px); background: #fff; }
+    .anahtar:disabled { opacity: .45; cursor: not-allowed; }
+    .tema-listesi { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tema-btn { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: .85rem; border-radius: 99px; }
+    .tema-btn.secili { border-color: var(--vurgu); background: var(--vurgu-yumusak); font-weight: 600; }
+    .tema-nokta { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff4; flex-shrink: 0; }
+    .ayar-alt, .modal-alt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .modal-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--kenar); grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+    .modal-alt { grid-column: 1 / -1; }
+    .aralik-kutu { grid-column: 1 / -1; display: grid; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--kutu); }
+    .aralik-etiket { font-size: .85rem; }
+    .aralik-cubuk { display: flex; align-items: center; gap: 8px; }
+    .aralik-cubuk input[type="range"] { flex: 1; padding: 0; border: none; accent-color: var(--vurgu); cursor: pointer; background: transparent; }
+    .aralik-cubuk button { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .aralik-ipucu { display: flex; justify-content: space-between; font-size: .75rem; opacity: .7; gap: 8px; }
+    [hidden] { display: none !important; }
+    .liste-sekmeler { display: flex; gap: 16px; }
+    .taksit-onizleme { grid-column: 1 / -1; margin: 0; font-size: .88rem; padding: 8px 12px; border-radius: 8px; background: var(--vurgu-yumusak); }
+    .ilerleme { height: 5px; border-radius: 99px; background: var(--kutu); overflow: hidden; margin-top: 6px; max-width: 260px; }
+    .ilerleme span { display: block; height: 100%; background: var(--vurgu); border-radius: 99px; }
+    .kayit.tamam { opacity: .55; }
+    .kayit.tamam .ilerleme span { background: #16a34a; }
+    .durum.bitti { background: #16a34a; color: #fff; }
+    .tamamlanan-baslik { margin: 14px 0 0; padding-top: 10px; border-top: 1px dashed var(--kenar); font-size: .85rem; opacity: .7; font-weight: 600; }
+    .grafik-kutu { display: flex; align-items: center; gap: 18px; margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--kutu); }
+    .grafik-halka { position: relative; width: 136px; height: 136px; flex-shrink: 0; }
+    .grafik-halka svg { width: 100%; height: 100%; display: block; }
+    .grafik-dilim { cursor: pointer; transition: stroke-width .16s ease, opacity .16s ease; }
+    .grafik-dilim.aktif { stroke-width: 17; opacity: 1; }
+    .grafik-dilim.soluk { opacity: .35; }
+    .grafik-merkez { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 18px; }
+    .grafik-merkez small { font-size: .72rem; opacity: .75; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grafik-merkez b { font-size: .88rem; line-height: 1.2; margin-top: 2px; max-width: 100%; }
+    .grafik-aciklama { flex: 1; min-width: 0; display: grid; gap: 4px; }
+    .grafik-satir { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .88rem; padding: 4px 6px; border-radius: 6px; cursor: pointer; transition: background .15s ease, opacity .15s ease; }
+    .grafik-satir.aktif { background: var(--vurgu-yumusak); font-weight: 600; }
+    .grafik-satir.soluk { opacity: .45; }
+    .grafik-sol { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .grafik-sol span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grafik-nokta { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .grafik-deger { white-space: nowrap; opacity: .88; font-variant-numeric: tabular-nums; }
+    #ayarMesaj { font-size: .9rem; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <div class="ust sayfa-ust">
+    <h1>Abonelik Takip</h1>
+    <div class="ust-sag">
+      <span id="kullanici"></span>
+      <button id="ayarAcBtn" type="button" title="Ayarlar" aria-label="Ayarlar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.84 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <button id="cikisBtn" type="button">Çıkış</button>
+    </div>
+  </div>
+
+  <dialog id="ayarModal" class="modal">
+    <div class="ust">
+      <h2>Ayarlar</h2>
+      <button id="ayarKapatBtn" type="button" aria-label="Kapat">✕</button>
+    </div>
+    <div class="ayar-sekmeler" role="tablist" aria-label="Ayar kategorileri">
+      <button id="ayarBildirimSekmeBtn" class="ayar-sekme aktif" type="button" role="tab" aria-selected="true" aria-controls="ayarBildirimPanel">Bildirimler</button>
+      <button id="ayarGorunumSekmeBtn" class="ayar-sekme" type="button" role="tab" aria-selected="false" aria-controls="ayarGorunumPanel">Görünüm</button>
+    </div>
+    <div id="ayarBildirimPanel" class="ayar-panel" role="tabpanel" aria-labelledby="ayarBildirimSekmeBtn">
+      <form id="ayarForm" style="display:grid; gap:12px">
+        <label class="ayar-satir" for="uyariGunu">
+          <span class="ayar-satir-bilgi">
+            <span>Hatırlatma süresi</span>
+            <small>Ödemeden kaç gün önce uyarılsın?</small>
+          </span>
+          <input id="uyariGunu" type="number" min="0" max="30" style="width:76px; text-align:center">
+        </label>
+        <div class="ayar-grup">
+          <div class="ayar-grup-baslik">Bildirim kanalları</div>
+          <label class="ayar-satir" for="siteBildirim">
+            <span class="ayar-satir-bilgi">
+              <span>Site içi bildirim</span>
+              <small>Uygulama açılışında uyarı bandı gösterir</small>
+            </span>
+            <input id="siteBildirim" class="anahtar" type="checkbox">
+          </label>
+          <label class="ayar-satir" for="tarayiciBildirim">
+            <span class="ayar-satir-bilgi">
+              <span>Tarayıcı bildirimi</span>
+              <small id="tarayiciDurum"></small>
+            </span>
+            <input id="tarayiciBildirim" class="anahtar" type="checkbox">
+          </label>
+          <label class="ayar-satir" for="emailBildirim">
+            <span class="ayar-satir-bilgi">
+              <span>E-posta bildirimi</span>
+              <small id="emailDurum"></small>
+            </span>
+            <input id="emailBildirim" class="anahtar" type="checkbox">
+          </label>
+          <div class="ayar-satir" style="opacity:.55">
+            <span class="ayar-satir-bilgi">
+              <span>Telegram bildirimi</span>
+              <small>Yakında</small>
+            </span>
+            <input class="anahtar" type="checkbox" disabled aria-label="Telegram bildirimi yakında">
+          </div>
+        </div>
+        <div class="ayar-alt">
+          <button class="ana" type="submit">Kaydet</button>
+          <span id="ayarMesaj"></span>
+        </div>
+      </form>
+    </div>
+    <div id="ayarGorunumPanel" class="ayar-panel" role="tabpanel" aria-labelledby="ayarGorunumSekmeBtn" hidden>
+      <div class="ayar-grup">
+        <div class="ayar-grup-baslik">Koyu tema</div>
+        <div id="temaListesi" class="tema-listesi" role="radiogroup" aria-label="Tema seçimi"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <section id="bildirimBolumu" hidden>
+    <div class="ust">
+      <h2 id="bildirimBaslik">Bildirimler</h2>
+      <div class="bildirim-islemler">
+        <button id="bildirimSilBtn" class="tehlike" type="button">Hepsini sil</button>
+        <span id="bildirimSilOnay" class="sil-onay" hidden>
+          <span>Emin misin?</span>
+          <button id="bildirimSilEvetBtn" class="tehlike" type="button" disabled>Evet, sil</button>
+          <button id="bildirimSilIptalBtn" type="button">Vazgeç</button>
+        </span>
+      </div>
+    </div>
+    <div id="bildirimListe"></div>
+  </section>
+
+  <section>
+    <div class="ust ozet-ust" role="tablist" aria-label="Özet ve ödeme geçmişi">
+      <button id="ozetSekmeBtn" class="sekme aktif" type="button" role="tab" aria-selected="true">Özet</button>
+      <button id="gecmisSekmeBtn" class="sekme" type="button" role="tab" aria-selected="false">Ödeme geçmişi</button>
+    </div>
+    <div id="ozetPanel">
+      <div class="ozet" id="ozet"></div>
+      <div id="aboneGrafik" class="grafik-kutu" hidden></div>
+    </div>
+    <div id="gecmisPanel" hidden>
+      <div class="ozet" id="gecmisOzet"></div>
+      <div class="gecmis-liste" id="gecmisListe"></div>
+    </div>
+  </section>
+
+  <dialog id="abonelikModal" class="modal">
+    <div class="ust">
+      <h2 id="formBaslik">Yeni abonelik</h2>
+      <button id="abonelikKapatBtn" type="button" aria-label="Kapat">✕</button>
+    </div>
+    <form id="form" class="modal-form">
+      <label>Ad <input id="isim" required></label>
+      <label class="sadece-abonelik">Tutar (TL) <input id="tutar" inputmode="decimal" required></label>
+      <label class="sadece-odeme" hidden>Toplam tutar (TL) <input id="toplamTutar" inputmode="decimal" required disabled></label>
+      <label class="sadece-odeme" hidden>Taksit sayısı
+        <input id="taksitSayisi" type="number" min="1" max="360" value="1" required disabled>
+      </label>
+      <label class="sadece-odeme" hidden>Ödenmiş taksit
+        <input id="odenenTaksit" type="number" min="0" max="359" value="0" required disabled>
+      </label>
+      <label class="periyot-alani">Periyot birimi
+        <select id="periyot">
+          <option value="gunluk">Gün</option>
+          <option value="haftalik">Hafta</option>
+          <option value="aylik" selected>Ay</option>
+          <option value="yillik">Yıl</option>
+        </select>
+      </label>
+      <label><span id="tarihEtiket">Sonraki ödeme</span> <input id="tarih" type="date" required></label>
+      <div class="aralik-kutu periyot-alani">
+        <div class="ust">
+          <span class="aralik-etiket">Ödeme sıklığı</span>
+          <strong id="aralikMetin">Her ay</strong>
+        </div>
+        <div class="aralik-cubuk">
+          <button id="aralikAzaltBtn" type="button" aria-label="Daha sık">−</button>
+          <input id="periyotAraligi" type="range" min="-5" max="23" value="0" aria-label="Ödeme sıklığı">
+          <button id="aralikArtirBtn" type="button" aria-label="Daha seyrek">+</button>
+        </div>
+        <div class="aralik-ipucu">
+          <span id="aralikSolIpucu">← Daha sık</span>
+          <span id="aralikSagIpucu">Daha seyrek →</span>
+        </div>
+      </div>
+      <p id="taksitOnizleme" class="taksit-onizleme sadece-odeme" hidden></p>
+      <p id="formMesaj" class="form-hata"></p>
+      <div class="modal-alt">
+        <button class="ana" id="kaydetBtn" type="submit">Ekle</button>
+        <button id="iptalBtn" type="button">İptal</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="silOnayModal" class="modal">
+    <div class="ust">
+      <h2 id="silOnayBaslik">Aboneliği sil</h2>
+      <button id="silOnayKapatBtn" type="button" aria-label="Kapat">✕</button>
+    </div>
+    <div class="ayar-bolum">
+      <p id="silOnayMetin" style="margin:0"></p>
+      <div class="modal-alt">
+        <button id="silOnayEvetBtn" class="tehlike" type="button">Evet, sil</button>
+        <button id="silOnayIptalBtn" type="button">Vazgeç</button>
+      </div>
+    </div>
+  </dialog>
+
+  <section>
+    <div class="ust">
+      <div class="liste-sekmeler" role="tablist" aria-label="Abonelikler ve ödemeler">
+        <button id="aboneSekmeBtn" class="sekme aktif" type="button" role="tab" aria-selected="true">Abonelikler</button>
+        <button id="odemeSekmeBtn" class="sekme" type="button" role="tab" aria-selected="false">Ödemeler</button>
+      </div>
+      <button id="abonelikEkleBtn" class="ana ikon-btn" type="button" title="Yeni abonelik" aria-label="Yeni abonelik">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+    <div id="listeAraclar" class="liste-araclar" hidden>
+      <input id="aramaInput" type="search" placeholder="Ara..." aria-label="Ara">
+      <select id="durumFiltre" aria-label="Durum filtresi">
+        <option value="hepsi">Tümü</option>
+        <option value="gecikmis">Gecikmiş</option>
+        <option value="yaklasan">Yaklaşan</option>
+        <option value="normal">Normal</option>
+      </select>
+      <select id="siralamaSecim" aria-label="Sıralama">
+        <option value="tarih">Tarihe göre</option>
+        <option value="tutar-azalan">Tutar (yüksek → düşük)</option>
+        <option value="tutar-artan">Tutar (düşük → yüksek)</option>
+        <option value="isim">Ada göre (A → Z)</option>
+      </select>
+    </div>
+    <div id="geriAlCubugu" class="geri-al-cubuk" hidden>
+      <span id="geriAlMetin"></span>
+      <div class="geri-al-islemler">
+        <button id="geriAlBtn" class="ana" type="button">Geri al</button>
+        <button id="geriAlKapatBtn" type="button" title="Mesajı kapat" aria-label="Mesajı kapat">✕</button>
+      </div>
+    </div>
+    <p id="mesaj"></p>
+    <div id="liste"></div>
+  </section>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const PERIYOT_AYAR = {
+      gunluk: { ad: "Günlük", birim: "günde", siklikAd: "Günde", her: "Her gün", maxSiklik: 1, maxAralik: 90 },
+      haftalik: { ad: "Haftalık", birim: "haftada", siklikAd: "Haftada", her: "Her hafta", maxSiklik: 4, maxAralik: 26 },
+      aylik: { ad: "Aylık", birim: "ayda", siklikAd: "Ayda", her: "Her ay", maxSiklik: 6, maxAralik: 24 },
+      yillik: { ad: "Yıllık", birim: "yılda", siklikAd: "Yılda", her: "Her yıl", maxSiklik: 6, maxAralik: 5 },
+    };
+    function periyotMetni(periyot, aralik = 1, yon = "aralik") {
+      const cfg = PERIYOT_AYAR[periyot] || PERIYOT_AYAR.aylik;
+      if (aralik <= 1) return cfg.ad;
+      if (yon === "siklik") return `${cfg.siklikAd} ${aralik} kez`;
+      return `Her ${aralik} ${cfg.birim} bir`;
+    }
+    let UYARI_GUNU = 3;
+    let TARAYICI_BILDIRIM = false;
+    let KULLANICI_EMAIL = "";
+    let duzenlenenId = null;
+    let tumAbonelikler = [];
+    let aktifListe = "abonelik"; // "abonelik" veya "odeme"
+    let formTur = "abonelik";
+    let silinecekAbonelik = null;
+    let geriAlKayit = null;
+    let geriAlZamanlayici = null;
+
+    function para(s) {
+      return s.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function trTarih(m) {
+      return m.split("-").reverse().join(".");
+    }
+    function mesajGoster(metin) {
+      $("mesaj").textContent = metin || "";
+    }
+    function formMesajGoster(metin) {
+      $("formMesaj").textContent = metin || "";
+    }
+
+    async function api(url, secenekler) {
+      const r = await fetch(url, secenekler);
+      if (r.status === 401) {
+        location.href = "/login.html"; // oturum yoksa giriş sayfasına
+        throw new Error("Giriş yapmalısın.");
+      }
+      let veri = null;
+      try {
+        veri = await r.json();
+      } catch {
+        throw new Error(`Sunucudan geçersiz yanıt alındı (${r.status}).`);
+      }
+      if (!r.ok) throw new Error(veri.hata || "Bir hata oluştu.");
+      return veri;
+    }
+
+    function jsonIstek(method, govde) {
+      return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(govde) };
+    }
+
+    // --- Özet ve Ödeme Geçmişi ---
+    function ozetKutuOlustur(kapsayici, kutular) {
+      kapsayici.replaceChildren(
+        ...kutular.map(([baslik, deger]) => {
+          const d = document.createElement("div");
+          d.append(baslik);
+          const b = document.createElement("b");
+          b.textContent = deger;
+          d.append(b);
+          return d;
+        })
+      );
+    }
+
+    async function ozetiYukle() {
+      const o = await api("/api/ozet");
+      ozetKutuOlustur($("ozet"), [
+        ["Abonelik / Ödeme", `${o.aboneAdet} / ${o.odemeAdet}`],
+        [`Gecikmiş (${o.gecikmisAdet} adet)`, para(o.gecikmisToplam) + " TL"],
+        [`Bu ay kalan (${o.buAyAdet} adet)`, para(o.buAyToplam) + " TL"],
+        ["Aylık ortalama", para(o.aylikMaliyet) + " TL"],
+        ["Yıllık toplam", para(o.yillikMaliyet) + " TL"],
+        ["Kalan borç", para(o.kalanBorc) + " TL"],
+      ]);
+    }
+
+    // --- Abonelik dağılımı (halka grafik) ---
+    const MARKA_RENKLERI = [
+      ["netflix", "#e50914"],
+      ["spotify", "#1db954"],
+      ["youtube", "#ff3b30"],
+      ["amazon", "#00a8e1"],
+      ["prime", "#00a8e1"],
+      ["disney", "#2563eb"],
+      ["apple", "#9ca3af"],
+      ["icloud", "#9ca3af"],
+      ["chatgpt", "#10a37f"],
+      ["openai", "#10a37f"],
+      ["exxen", "#facc15"],
+      ["blutv", "#38bdf8"],
+      ["gain", "#f43f5e"],
+      ["xbox", "#22c55e"],
+      ["playstation", "#3b82f6"],
+    ];
+    const YEDEK_RENKLER = ["#3b82f6", "#a855f7", "#14b8a6", "#f59e0b", "#ec4899", "#22c55e"];
+
+    function abonelikAylik(a) {
+      const aralik = a.periyotAraligi || 1;
+      const yon = a.periyotYonu || "aralik";
+      const carpan = yon === "siklik" ? aralik : 1 / aralik;
+      if (a.periyot === "gunluk") return a.tutar * (365 / 12) * carpan;
+      if (a.periyot === "haftalik") return a.tutar * (52 / 12) * carpan;
+      if (a.periyot === "yillik") return (a.tutar / 12) * carpan;
+      return a.tutar * carpan;
+    }
+
+    function dilimRengiSec(isim, kullanilan) {
+      const kucuk = isim.toLocaleLowerCase("tr-TR");
+      for (const [anahtar, renk] of MARKA_RENKLERI) {
+        if (kucuk.includes(anahtar) && !kullanilan.has(renk)) {
+          kullanilan.add(renk);
+          return renk;
+        }
+      }
+      const bos = YEDEK_RENKLER.find((r) => !kullanilan.has(r)) || YEDEK_RENKLER[kullanilan.size % YEDEK_RENKLER.length];
+      kullanilan.add(bos);
+      return bos;
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+
+    function grafikCiz() {
+      const kapsayici = $("aboneGrafik");
+      const aboneler = tumAbonelikler
+        .filter((a) => (a.tur || "abonelik") === "abonelik")
+        .map((a) => ({ isim: a.isim, aylik: abonelikAylik(a) }))
+        .filter((a) => a.aylik > 0)
+        .sort((a, b) => b.aylik - a.aylik);
+
+      if (aboneler.length === 0) {
+        kapsayici.hidden = true;
+        kapsayici.replaceChildren();
+        return;
+      }
+
+      const toplam = aboneler.reduce((s, a) => s + a.aylik, 0);
+      const ilkBes = aboneler.slice(0, 5);
+      const kalanlar = aboneler.slice(5);
+      const kullanilan = new Set();
+
+      const dilimler = ilkBes.map((a) => ({
+        isim: a.isim,
+        deger: a.aylik,
+        renk: dilimRengiSec(a.isim, kullanilan),
+      }));
+      if (kalanlar.length > 0) {
+        dilimler.push({
+          isim: `Diğer (${kalanlar.length})`,
+          deger: kalanlar.reduce((s, a) => s + a.aylik, 0),
+          renk: "#64748b",
+        });
+      }
+
+      const yaricap = 46;
+      const cevre = 2 * Math.PI * yaricap;
+      const svg = svgEl("svg", { viewBox: "0 0 120 120", role: "img", "aria-label": "Abonelik dağılım grafiği" });
+      svg.append(svgEl("circle", { cx: 60, cy: 60, r: yaricap, fill: "none", stroke: "var(--kenar)", "stroke-width": 14 }));
+
+      const merkez = document.createElement("div");
+      merkez.className = "grafik-merkez";
+      const mEtiket = document.createElement("small");
+      mEtiket.textContent = "Aylık Abonelik";
+      const mDeger = document.createElement("b");
+      mDeger.textContent = `${para(toplam)} TL`;
+      merkez.append(mEtiket, mDeger);
+
+      const halka = document.createElement("div");
+      halka.className = "grafik-halka";
+      halka.append(svg, merkez);
+
+      const aciklama = document.createElement("div");
+      aciklama.className = "grafik-aciklama";
+
+      const dilimOgeleri = [];
+      const satirOgeleri = [];
+      let seciliIndeks = null;
+
+      function odakGuncelle(indeks) {
+        if (indeks === null) {
+          mEtiket.textContent = "Aylık Abonelik";
+          mDeger.textContent = `${para(toplam)} TL`;
+        } else {
+          const d = dilimler[indeks];
+          mEtiket.textContent = d.isim;
+          mDeger.textContent = `${para(d.deger)} TL · %${Math.round((d.deger / toplam) * 100)}`;
+        }
+        dilimOgeleri.forEach((el, idx) => {
+          el.classList.toggle("aktif", idx === indeks);
+          el.classList.toggle("soluk", indeks !== null && idx !== indeks);
+        });
+        satirOgeleri.forEach((el, idx) => {
+          el.classList.toggle("aktif", idx === indeks);
+          el.classList.toggle("soluk", indeks !== null && idx !== indeks);
+        });
+      }
+
+      function etkilesimBagla(el, indeks) {
+        el.addEventListener("mouseenter", () => odakGuncelle(indeks));
+        el.addEventListener("mouseleave", () => odakGuncelle(seciliIndeks));
+        el.addEventListener("click", () => {
+          seciliIndeks = seciliIndeks === indeks ? null : indeks;
+          odakGuncelle(seciliIndeks);
+        });
+      }
+
+      let biriken = 0;
+      dilimler.forEach((d, indeks) => {
+        const pay = d.deger / toplam;
+        const uzunluk = pay * cevre;
+        const daire = svgEl("circle", {
+          cx: 60,
+          cy: 60,
+          r: yaricap,
+          fill: "none",
+          stroke: d.renk,
+          "stroke-width": 14,
+          "stroke-dasharray": `${uzunluk} ${cevre}`,
+          "stroke-dashoffset": -biriken,
+          transform: "rotate(-90 60 60)",
+          class: "grafik-dilim",
+        });
+        const baslik = svgEl("title");
+        baslik.textContent = `${d.isim}: ${para(d.deger)} TL (%${Math.round(pay * 100)})`;
+        daire.append(baslik);
+        etkilesimBagla(daire, indeks);
+        dilimOgeleri.push(daire);
+        svg.append(daire);
+        biriken += uzunluk;
+
+        const satir = document.createElement("div");
+        satir.className = "grafik-satir";
+
+        const sol = document.createElement("div");
+        sol.className = "grafik-sol";
+        const nokta = document.createElement("span");
+        nokta.className = "grafik-nokta";
+        nokta.style.background = d.renk;
+        const ad = document.createElement("span");
+        ad.textContent = d.isim;
+        sol.append(nokta, ad);
+
+        const sag = document.createElement("span");
+        sag.className = "grafik-deger";
+        sag.textContent = `${para(d.deger)} TL · %${Math.round(pay * 100)}`;
+
+        satir.append(sol, sag);
+        etkilesimBagla(satir, indeks);
+        satirOgeleri.push(satir);
+        aciklama.append(satir);
+      });
+
+      kapsayici.hidden = false;
+      kapsayici.replaceChildren(halka, aciklama);
+    }
+
+    async function gecmisiYukle() {
+      const g = await api("/api/odeme-gecmisi");
+      ozetKutuOlustur($("gecmisOzet"), [
+        [`Bu ay ödenen (${g.buAyOdenenAdet} adet)`, para(g.buAyOdenenToplam) + " TL"],
+        ["Son işlemler", `${g.kayitlar.length} kayıt`],
+      ]);
+
+      if (g.kayitlar.length === 0) {
+        const bos = document.createElement("p");
+        bos.textContent = "Henüz ödeme geçmişi yok.";
+        $("gecmisListe").replaceChildren(bos);
+        return;
+      }
+
+      $("gecmisListe").replaceChildren(
+        ...g.kayitlar.map((k) => {
+          const satir = document.createElement("div");
+          satir.className = "gecmis-satir";
+
+          const sol = document.createElement("div");
+          const ad = document.createElement("strong");
+          ad.textContent = k.abonelikAdi;
+          const tarih = document.createElement("small");
+          const taksit = k.taksitNo && k.taksitSayisi > 1 ? `${k.taksitNo}/${k.taksitSayisi}. taksit · ` : "";
+          tarih.textContent = `${taksit}Dönem: ${trTarih(k.odemeTarihi)} · Ödendi: ${zamanYaz(k.olusturma)}`;
+          sol.append(ad, tarih);
+
+          const tutar = document.createElement("b");
+          tutar.textContent = `${para(k.tutar)} TL`;
+
+          satir.append(sol, tutar);
+          return satir;
+        })
+      );
+    }
+
+    function sekmeSec(tur) {
+      const ozetMi = tur === "ozet";
+      $("ozetSekmeBtn").classList.toggle("aktif", ozetMi);
+      $("gecmisSekmeBtn").classList.toggle("aktif", !ozetMi);
+      $("ozetSekmeBtn").setAttribute("aria-selected", String(ozetMi));
+      $("gecmisSekmeBtn").setAttribute("aria-selected", String(!ozetMi));
+      $("ozetPanel").hidden = !ozetMi;
+      $("gecmisPanel").hidden = ozetMi;
+    }
+
+    $("ozetSekmeBtn").addEventListener("click", () => sekmeSec("ozet"));
+    $("gecmisSekmeBtn").addEventListener("click", () => sekmeSec("gecmis"));
+
+    // --- Ortak 3 nokta menüsü ---
+    function menuleriKapat() {
+      for (const liste of document.querySelectorAll(".satir-menu-liste:not([hidden])")) {
+        liste.hidden = true;
+      }
+      for (const btn of document.querySelectorAll('.uc-nokta-btn[aria-expanded="true"]')) {
+        btn.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".satir-menu")) menuleriKapat();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") menuleriKapat();
+    });
+
+    function menuOlustur(etiket, ogeler, sinirAlaniGetir) {
+      const menu = document.createElement("div");
+      menu.className = "satir-menu";
+
+      const ucNokta = document.createElement("button");
+      ucNokta.type = "button";
+      ucNokta.className = "uc-nokta-btn";
+      ucNokta.textContent = "⋮";
+      ucNokta.setAttribute("aria-label", etiket);
+      ucNokta.setAttribute("aria-expanded", "false");
+
+      const menuListe = document.createElement("div");
+      menuListe.className = "satir-menu-liste";
+      menuListe.hidden = true;
+
+      ucNokta.addEventListener("click", () => {
+        const acilacak = menuListe.hidden;
+        menuleriKapat();
+        if (acilacak) {
+          menuListe.classList.remove("ustte");
+          menuListe.hidden = false;
+          const altSinir = sinirAlaniGetir ? sinirAlaniGetir() : window.innerHeight - 8;
+          if (menuListe.getBoundingClientRect().bottom > altSinir) {
+            menuListe.classList.add("ustte");
+          }
+        }
+        ucNokta.setAttribute("aria-expanded", String(acilacak));
+      });
+
+      for (const { metin, sinif, tiklama } of ogeler) {
+        menuListe.append(butonYap(metin, sinif || "", async () => {
+          const butonlar = menuListe.querySelectorAll("button");
+          for (const b of butonlar) b.disabled = true;
+          try {
+            await tiklama();
+          } finally {
+            menuleriKapat();
+            for (const b of butonlar) b.disabled = false;
+          }
+        }));
+      }
+
+      menu.append(ucNokta, menuListe);
+      return menu;
+    }
+
+    // --- Liste ---
+    function butonYap(metin, sinif, tiklama) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = metin;
+      if (sinif) b.className = sinif;
+      b.addEventListener("click", tiklama);
+      return b;
+    }
+
+    function geriAlGizle() {
+      clearTimeout(geriAlZamanlayici);
+      geriAlZamanlayici = null;
+      geriAlKayit = null;
+      $("geriAlCubugu").hidden = true;
+    }
+
+    function geriAlGoster(abonelik, sonuc) {
+      clearTimeout(geriAlZamanlayici);
+      geriAlKayit = { id: abonelik.id, isim: abonelik.isim, oncekiTarih: abonelik.sonrakiOdeme, gecmisId: sonuc.gecmisId };
+      const yeni = sonuc.abonelik || {};
+      let metin = `"${abonelik.isim}" ödendi olarak işaretlendi.`;
+      if (abonelik.tur === "odeme" && abonelik.taksitSayisi > 1) {
+        metin = yeni.odenenTaksit >= yeni.taksitSayisi
+          ? `"${abonelik.isim}" tüm taksitleri ödendi 🎉`
+          : `"${abonelik.isim}" ${yeni.odenenTaksit}/${yeni.taksitSayisi}. taksit ödendi.`;
+      }
+      $("geriAlMetin").textContent = metin;
+      $("geriAlCubugu").hidden = false;
+      geriAlZamanlayici = setTimeout(geriAlGizle, 10000);
+    }
+
+    async function odendiYap(abonelik, buton) {
+      buton.disabled = true;
+      try {
+        await islem(async () => {
+          const sonuc = await api(`/api/abonelikler/${abonelik.id}/odendi`, { method: "POST" });
+          geriAlGoster(abonelik, sonuc);
+        });
+      } finally {
+        buton.disabled = false;
+      }
+    }
+
+    function silOnayAc(a) {
+      silinecekAbonelik = a;
+      const odemeMi = a.tur === "odeme";
+      $("silOnayBaslik").textContent = odemeMi ? "Ödemeyi sil" : "Aboneliği sil";
+      $("silOnayMetin").textContent = `"${a.isim}" ${odemeMi ? "ödemesi" : "aboneliği"} kalıcı olarak silinsin mi?`;
+      $("silOnayModal").showModal();
+    }
+
+    function durumEtiketi(a) {
+      const durum = document.createElement("span");
+      durum.className = "durum";
+      if (a.tamamlandi) {
+        durum.textContent = "Tamamlandı ✓";
+        durum.classList.add("bitti");
+      } else if (a.kalanGun < 0) {
+        durum.textContent = `GECİKMİŞ (${Math.abs(a.kalanGun)} gün önce)`;
+        durum.classList.add("gecikmis");
+      } else if (a.kalanGun === 0) {
+        durum.textContent = "Son gün bugün!";
+        durum.classList.add("yaklasan");
+      } else {
+        durum.textContent = `${a.kalanGun} gün kaldı`;
+        if (a.kalanGun <= UYARI_GUNU) durum.classList.add("yaklasan");
+      }
+      return durum;
+    }
+
+    function detayMetni(a) {
+      if (a.tur !== "odeme") {
+        return `${para(a.tutar)} TL · ${periyotMetni(a.periyot, a.periyotAraligi, a.periyotYonu)} · ${trTarih(a.sonrakiOdeme)}`;
+      }
+      if (a.taksitSayisi === 1) {
+        return a.tamamlandi
+          ? `${para(a.tutar)} TL · Tek seferlik · Ödendi`
+          : `${para(a.tutar)} TL · Tek seferlik · Son ödeme: ${trTarih(a.sonrakiOdeme)}`;
+      }
+      const parcalar = [
+        `${para(a.tutar)} TL × ${a.taksitSayisi}`,
+        `${a.odenenTaksit}/${a.taksitSayisi} taksit`,
+      ];
+      if (a.tamamlandi) {
+        parcalar.push(`Toplam ${para(a.toplamTutar ?? a.tutar * a.taksitSayisi)} TL`);
+      } else {
+        if (a.periyot !== "aylik" || a.periyotAraligi > 1) parcalar.push(periyotMetni(a.periyot, a.periyotAraligi, a.periyotYonu));
+        parcalar.push(`Kalan ${para(a.kalanBorc)} TL`);
+        if (a.sonTaksitTarihi) parcalar.push(`Son taksit: ${trTarih(a.sonTaksitTarihi)}`);
+      }
+      return parcalar.join(" · ");
+    }
+
+    function kayitSatiri(a) {
+      const satir = document.createElement("div");
+      satir.className = "kayit" + (a.tamamlandi ? " tamam" : "");
+
+      const bilgi = document.createElement("div");
+      bilgi.className = "bilgi";
+      const ad = document.createElement("strong");
+      ad.textContent = a.isim; // textContent: kullanıcı verisi güvenle yazılır
+      const detay = document.createElement("small");
+      detay.textContent = detayMetni(a);
+      bilgi.append(ad, detay);
+
+      if (a.tur === "odeme" && a.taksitSayisi > 1) {
+        const ilerleme = document.createElement("div");
+        ilerleme.className = "ilerleme";
+        ilerleme.title = `${a.odenenTaksit}/${a.taksitSayisi} taksit ödendi`;
+        const dolgu = document.createElement("span");
+        dolgu.style.width = `${Math.min(100, (a.odenenTaksit / a.taksitSayisi) * 100)}%`;
+        ilerleme.append(dolgu);
+        bilgi.append(ilerleme);
+      }
+
+      const menu = menuOlustur(`${a.isim} işlemleri`, [
+        { metin: "Düzenle", tiklama: () => duzenlemeyiBaslat(a) },
+        { metin: "Sil", sinif: "tehlike", tiklama: () => silOnayAc(a) },
+      ]);
+
+      const sag = document.createElement("div");
+      sag.className = "kayit-sag";
+      sag.append(durumEtiketi(a));
+      if (!a.tamamlandi) {
+        const odendiBtn = butonYap("Ödendi", "", () => odendiYap(a, odendiBtn));
+        sag.append(odendiBtn);
+      }
+      sag.append(menu);
+
+      satir.append(bilgi, sag);
+      return satir;
+    }
+
+    function bosMesaj(metin) {
+      const p = document.createElement("p");
+      p.textContent = metin;
+      return p;
+    }
+
+    function listeyiCiz() {
+      const odemeMi = aktifListe === "odeme";
+      const kayitlar = tumAbonelikler.filter((a) => (a.tur || "abonelik") === aktifListe);
+
+      $("listeAraclar").hidden = kayitlar.length === 0;
+      if (kayitlar.length === 0) {
+        $("liste").replaceChildren(bosMesaj(odemeMi ? "Henüz ödeme yok. Taksit veya tek seferlik ödeme eklemek için + butonunu kullanın." : "Henüz abonelik yok."));
+        return;
+      }
+
+      const aranan = $("aramaInput").value.trim().toLocaleLowerCase("tr-TR");
+      const durum = $("durumFiltre").value;
+      const siralama = $("siralamaSecim").value;
+
+      const siralayici = (a, b) => {
+        if (siralama === "tutar-azalan") return b.tutar - a.tutar || a.kalanGun - b.kalanGun;
+        if (siralama === "tutar-artan") return a.tutar - b.tutar || a.kalanGun - b.kalanGun;
+        if (siralama === "isim") return a.isim.localeCompare(b.isim, "tr");
+        return a.kalanGun - b.kalanGun;
+      };
+
+      const arananaUyan = kayitlar.filter((a) => !aranan || a.isim.toLocaleLowerCase("tr-TR").includes(aranan));
+
+      const aktifler = arananaUyan
+        .filter((a) => !a.tamamlandi)
+        .filter((a) => {
+          if (durum === "gecikmis") return a.kalanGun < 0;
+          if (durum === "yaklasan") return a.kalanGun >= 0 && a.kalanGun <= UYARI_GUNU;
+          if (durum === "normal") return a.kalanGun > UYARI_GUNU;
+          return true;
+        })
+        .sort(siralayici);
+
+      // Biten ödemeler, yalnızca "Tümü" seçiliyken altta soluk olarak gösterilir
+      const tamamlananlar = durum === "hepsi"
+        ? arananaUyan.filter((a) => a.tamamlandi).sort((a, b) => b.sonrakiOdeme.localeCompare(a.sonrakiOdeme))
+        : [];
+
+      if (aktifler.length === 0 && tamamlananlar.length === 0) {
+        $("liste").replaceChildren(bosMesaj("Eşleşen kayıt bulunamadı."));
+        return;
+      }
+
+      const elemanlar = aktifler.map(kayitSatiri);
+      if (aktifler.length === 0) elemanlar.push(bosMesaj("Aktif ödeme yok."));
+      if (tamamlananlar.length > 0) {
+        const baslik = document.createElement("p");
+        baslik.className = "tamamlanan-baslik";
+        baslik.textContent = `Tamamlananlar (${tamamlananlar.length})`;
+        elemanlar.push(baslik, ...tamamlananlar.map(kayitSatiri));
+      }
+      $("liste").replaceChildren(...elemanlar);
+    }
+
+    function listeSekmeSec(tur) {
+      aktifListe = tur;
+      const aboneMi = tur === "abonelik";
+      $("aboneSekmeBtn").classList.toggle("aktif", aboneMi);
+      $("odemeSekmeBtn").classList.toggle("aktif", !aboneMi);
+      $("aboneSekmeBtn").setAttribute("aria-selected", String(aboneMi));
+      $("odemeSekmeBtn").setAttribute("aria-selected", String(!aboneMi));
+      const etiket = aboneMi ? "Yeni abonelik" : "Yeni ödeme";
+      $("abonelikEkleBtn").title = etiket;
+      $("abonelikEkleBtn").setAttribute("aria-label", etiket);
+      listeyiCiz();
+    }
+
+    $("aboneSekmeBtn").addEventListener("click", () => listeSekmeSec("abonelik"));
+    $("odemeSekmeBtn").addEventListener("click", () => listeSekmeSec("odeme"));
+
+    async function listeyiYukle() {
+      tumAbonelikler = await api("/api/abonelikler");
+      listeyiCiz();
+      grafikCiz();
+      return tarayiciKontrolEt();
+    }
+
+    async function hepsiniYenile() {
+      await Promise.all([listeyiYukle(), ozetiYukle(), gecmisiYukle(), bildirimleriYukle()]);
+    }
+
+    // Bir işlemi çalıştır, sonra ekranı yenile, hata olursa mesaj göster
+    async function islem(fonksiyon) {
+      try {
+        mesajGoster("");
+        await fonksiyon();
+        await hepsiniYenile();
+      } catch (e) {
+        mesajGoster(e.message);
+      }
+    }
+
+    // --- Modallar ---
+    function modalBagla(modal, kapatBtn) {
+      kapatBtn.addEventListener("click", () => modal.close());
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.close();
+      });
+    }
+
+    modalBagla($("ayarModal"), $("ayarKapatBtn"));
+    modalBagla($("abonelikModal"), $("abonelikKapatBtn"));
+    modalBagla($("silOnayModal"), $("silOnayKapatBtn"));
+
+    function ayarSekmeSec(sekme) {
+      const bildirim = sekme === "bildirim";
+      $("ayarBildirimSekmeBtn").classList.toggle("aktif", bildirim);
+      $("ayarBildirimSekmeBtn").setAttribute("aria-selected", String(bildirim));
+      $("ayarGorunumSekmeBtn").classList.toggle("aktif", !bildirim);
+      $("ayarGorunumSekmeBtn").setAttribute("aria-selected", String(!bildirim));
+      $("ayarBildirimPanel").hidden = !bildirim;
+      $("ayarGorunumPanel").hidden = bildirim;
+    }
+    $("ayarBildirimSekmeBtn").addEventListener("click", () => ayarSekmeSec("bildirim"));
+    $("ayarGorunumSekmeBtn").addEventListener("click", () => ayarSekmeSec("gorunum"));
+
+    $("silOnayIptalBtn").addEventListener("click", () => $("silOnayModal").close());
+    $("silOnayModal").addEventListener("close", () => { silinecekAbonelik = null; });
+    $("silOnayEvetBtn").addEventListener("click", async () => {
+      if (!silinecekAbonelik) return;
+      const silinecek = silinecekAbonelik;
+      $("silOnayEvetBtn").disabled = true;
+      try {
+        $("silOnayModal").close();
+        await islem(() => api(`/api/abonelikler/${silinecek.id}`, { method: "DELETE" }));
+        if (geriAlKayit && geriAlKayit.id === silinecek.id) geriAlGizle();
+      } finally {
+        $("silOnayEvetBtn").disabled = false;
+      }
+    });
+
+    $("aramaInput").addEventListener("input", listeyiCiz);
+    $("durumFiltre").addEventListener("change", listeyiCiz);
+    $("siralamaSecim").addEventListener("change", listeyiCiz);
+
+    $("geriAlKapatBtn").addEventListener("click", geriAlGizle);
+    $("geriAlBtn").addEventListener("click", async () => {
+      if (!geriAlKayit) return;
+      const { id, oncekiTarih, gecmisId } = geriAlKayit;
+      $("geriAlBtn").disabled = true;
+      try {
+        await islem(async () => {
+          await api(`/api/abonelikler/${id}/geri-al`, jsonIstek("POST", { sonrakiOdeme: oncekiTarih, gecmisId }));
+          geriAlGizle();
+        });
+      } finally {
+        $("geriAlBtn").disabled = false;
+      }
+    });
+
+    // --- Form: ekleme ve düzenleme ---
+    function cubuktanPeriyoda(konum) {
+      if (konum < 0) return { periyotYonu: "siklik", periyotAraligi: 1 - konum };
+      return { periyotYonu: "aralik", periyotAraligi: 1 + konum };
+    }
+
+    function periyottanCubuga(aralik = 1, yon = "aralik") {
+      if (yon === "siklik" && aralik > 1) return 1 - aralik;
+      return Math.max(0, aralik - 1);
+    }
+
+    function aralikGuncelle(koruSinir = false) {
+      const cfg = PERIYOT_AYAR[$("periyot").value] || PERIYOT_AYAR.aylik;
+      const cubuk = $("periyotAraligi");
+      const mevcut = Number(cubuk.value) || 0;
+      const minSinir = -(cfg.maxSiklik - 1);
+      const maxSinir = cfg.maxAralik - 1;
+
+      cubuk.min = koruSinir ? Math.min(minSinir, mevcut) : minSinir;
+      cubuk.max = koruSinir ? Math.max(maxSinir, mevcut) : maxSinir;
+      if (!koruSinir) cubuk.value = 0;
+      else if (mevcut < Number(cubuk.min)) cubuk.value = cubuk.min;
+      else if (mevcut > Number(cubuk.max)) cubuk.value = cubuk.max;
+
+      const konum = Number(cubuk.value);
+      const { periyotYonu, periyotAraligi } = cubuktanPeriyoda(konum);
+      $("aralikMetin").textContent =
+        periyotAraligi === 1 ? cfg.her : periyotMetni($("periyot").value, periyotAraligi, periyotYonu);
+      $("aralikSolIpucu").textContent =
+        cfg.maxSiklik > 1 ? `← ${cfg.siklikAd} ${cfg.maxSiklik} kez` : cfg.her;
+      $("aralikSagIpucu").textContent = `Her ${cfg.maxAralik} ${cfg.birim} bir →`;
+      $("aralikAzaltBtn").disabled = konum <= Number(cubuk.min);
+      $("aralikArtirBtn").disabled = konum >= Number(cubuk.max);
+    }
+
+    $("periyot").addEventListener("change", () => aralikGuncelle(false));
+    $("periyotAraligi").addEventListener("input", () => aralikGuncelle(true));
+    $("aralikAzaltBtn").addEventListener("click", () => {
+      $("periyotAraligi").value = Math.max(Number($("periyotAraligi").min), Number($("periyotAraligi").value) - 1);
+      aralikGuncelle(true);
+    });
+    $("aralikArtirBtn").addEventListener("click", () => {
+      $("periyotAraligi").value = Math.min(Number($("periyotAraligi").max), Number($("periyotAraligi").value) + 1);
+      aralikGuncelle(true);
+    });
+
+    // Türkçe tutar girişini sayıya çevirir: "15.000", "15.000,50", "99,90", "1250.5"
+    function tutarOku(metin) {
+      let s = String(metin || "").trim().replace(/\s/g, "");
+      if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", ".");
+      else if (s.includes(",")) s = s.replace(",", ".");
+      else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+      return Number(s);
+    }
+
+    let duzenlenenOdenen = 0;
+
+    function formTuruAyarla(tur) {
+      formTur = tur;
+      const odemeMi = tur === "odeme";
+      for (const el of document.querySelectorAll("#form .sadece-odeme")) {
+        el.hidden = !odemeMi;
+        for (const inp of el.querySelectorAll("input")) inp.disabled = !odemeMi;
+      }
+      for (const el of document.querySelectorAll("#form .sadece-abonelik")) {
+        el.hidden = odemeMi;
+        for (const inp of el.querySelectorAll("input")) inp.disabled = odemeMi;
+      }
+      taksitAlanlariniGuncelle();
+    }
+
+    function taksitAlanlariniGuncelle() {
+      const odemeMi = formTur === "odeme";
+      const sayi = Math.max(1, Math.floor(Number($("taksitSayisi").value) || 1));
+      const tekSefer = odemeMi && sayi === 1;
+
+      for (const el of document.querySelectorAll("#form .periyot-alani")) el.hidden = tekSefer;
+      $("tarihEtiket").textContent = !odemeMi ? "Sonraki ödeme" : tekSefer ? "Son ödeme tarihi" : "Sonraki taksit tarihi";
+
+      const odenenEtiket = $("odenenTaksit").closest("label");
+      odenenEtiket.hidden = !odemeMi || tekSefer;
+      $("odenenTaksit").disabled = !odemeMi || tekSefer;
+      $("odenenTaksit").max = duzenlenenId !== null ? sayi : Math.max(0, sayi - 1);
+
+      if (!odemeMi) return;
+      const toplam = tutarOku($("toplamTutar").value);
+      if (!Number.isFinite(toplam) || toplam <= 0) {
+        $("taksitOnizleme").textContent = "Toplam tutarı ve taksit sayısını girin, taksit tutarı otomatik hesaplanır.";
+        return;
+      }
+      if (tekSefer) {
+        $("taksitOnizleme").textContent = `Tek seferlik ödeme: ${para(toplam)} TL`;
+        return;
+      }
+      const taksitTutari = Math.round((toplam / sayi) * 100) / 100;
+      const odenen = Math.min(sayi, Math.max(0, Math.floor(Number($("odenenTaksit").value) || 0)));
+      const kalan = Math.max(0, Math.round((toplam - taksitTutari * odenen) * 100) / 100);
+      $("taksitOnizleme").textContent =
+        `Taksit başına ${para(taksitTutari)} TL · Kalan ${sayi - odenen} taksit (${para(kalan)} TL)`;
+    }
+
+    for (const id of ["toplamTutar", "taksitSayisi", "odenenTaksit"]) {
+      $(id).addEventListener("input", taksitAlanlariniGuncelle);
+    }
+
+    function formuSifirla(tur = aktifListe) {
+      duzenlenenId = null;
+      duzenlenenOdenen = 0;
+      $("form").reset();
+      $("periyot").value = "aylik";
+      $("periyotAraligi").value = 0;
+      aralikGuncelle(false);
+      formTuruAyarla(tur);
+      $("formBaslik").textContent = tur === "odeme" ? "Yeni ödeme" : "Yeni abonelik";
+      $("kaydetBtn").textContent = "Ekle";
+      formMesajGoster("");
+    }
+
+    function duzenlemeyiBaslat(a) {
+      const tur = a.tur || "abonelik";
+      formuSifirla(tur);
+      duzenlenenId = a.id;
+      $("isim").value = a.isim;
+      if (tur === "odeme") {
+        duzenlenenOdenen = a.odenenTaksit || 0;
+        $("toplamTutar").value = String(a.toplamTutar ?? a.tutar * a.taksitSayisi).replace(".", ",");
+        $("taksitSayisi").value = a.taksitSayisi || 1;
+        $("odenenTaksit").value = a.odenenTaksit || 0;
+      } else {
+        $("tutar").value = String(a.tutar).replace(".", ",");
+      }
+      $("periyot").value = PERIYOT_AYAR[a.periyot] ? a.periyot : "aylik";
+      const konum = periyottanCubuga(a.periyotAraligi || 1, a.periyotYonu || "aralik");
+      const cfg = PERIYOT_AYAR[$("periyot").value];
+      $("periyotAraligi").min = Math.min(-(cfg.maxSiklik - 1), konum);
+      $("periyotAraligi").max = Math.max(cfg.maxAralik - 1, konum);
+      $("periyotAraligi").value = konum;
+      aralikGuncelle(true);
+      $("tarih").value = a.sonrakiOdeme;
+      taksitAlanlariniGuncelle();
+      $("formBaslik").textContent = `Düzenle: ${a.isim}`;
+      $("kaydetBtn").textContent = "Güncelle";
+      $("abonelikModal").showModal();
+    }
+
+    $("abonelikEkleBtn").addEventListener("click", () => {
+      formuSifirla(aktifListe);
+      $("abonelikModal").showModal();
+      $("isim").focus();
+    });
+
+    $("iptalBtn").addEventListener("click", () => $("abonelikModal").close());
+    $("abonelikModal").addEventListener("close", () => formuSifirla());
+
+    $("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const { periyotYonu, periyotAraligi } = cubuktanPeriyoda(Number($("periyotAraligi").value));
+      const govde = {
+        tur: formTur,
+        isim: $("isim").value,
+        periyot: $("periyot").value,
+        periyotAraligi,
+        periyotYonu,
+        sonrakiOdeme: $("tarih").value,
+      };
+      if (formTur === "odeme") {
+        const sayi = Math.floor(Number($("taksitSayisi").value));
+        govde.toplamTutar = tutarOku($("toplamTutar").value);
+        govde.taksitSayisi = sayi;
+        govde.odenenTaksit = sayi === 1 ? (duzenlenenOdenen >= 1 ? 1 : 0) : Math.floor(Number($("odenenTaksit").value) || 0);
+      } else {
+        govde.tutar = tutarOku($("tutar").value);
+      }
+
+      $("kaydetBtn").disabled = true;
+      try {
+        formMesajGoster("");
+        if (duzenlenenId === null) {
+          await api("/api/abonelikler", jsonIstek("POST", govde));
+        } else {
+          await api(`/api/abonelikler/${duzenlenenId}`, jsonIstek("PUT", govde));
+        }
+        $("abonelikModal").close();
+        await hepsiniYenile();
+      } catch (hata) {
+        formMesajGoster(hata.message);
+      } finally {
+        $("kaydetBtn").disabled = false;
+      }
+    });
+    $("cikisBtn").addEventListener("click", async () => {
+      await fetch("/api/cikis", { method: "POST" });
+      location.href = "/login.html";
+    });
+
+// --- Ayarlar penceresi ve bildirim ayarı ---
+function kanalDurumlariniYaz(emailHazir) {
+  $("emailDurum").textContent = emailHazir ? "" : "(SMTP ayarı .env'de eksik)";
+  if (!("Notification" in window)) {
+    $("tarayiciBildirim").disabled = true;
+    $("tarayiciDurum").textContent = "(tarayıcı desteklemiyor)";
+  } else if (Notification.permission === "denied") {
+    $("tarayiciDurum").textContent = "(tarayıcı izni engelli)";
+  } else {
+    $("tarayiciDurum").textContent = "";
+  }
+}
+
+$("tarayiciBildirim").addEventListener("change", async () => {
+  if (!$("tarayiciBildirim").checked || !("Notification" in window)) return;
+  if (Notification.permission === "default") {
+    const izin = await Notification.requestPermission();
+    if (izin !== "granted") {
+      $("tarayiciBildirim").checked = false;
+      $("ayarMesaj").textContent = "Tarayıcı bildirim izni verilmedi.";
+    }
+  } else if (Notification.permission === "denied") {
+    $("tarayiciBildirim").checked = false;
+    $("ayarMesaj").textContent = "Tarayıcı izni engelli. Adres çubuğundan izin verebilirsiniz.";
+  }
+  kanalDurumlariniYaz($("emailDurum").textContent === "");
+});
+
+$("ayarAcBtn").addEventListener("click", () => {
+  $("ayarMesaj").textContent = "";
+  $("ayarModal").showModal();
+});
+
+$("ayarForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const oncekiTarayici = TARAYICI_BILDIRIM;
+    const s = await api("/api/ayarlar", jsonIstek("PUT", {
+      uyariGunu: Number($("uyariGunu").value),
+      siteBildirim: $("siteBildirim").checked,
+      emailBildirim: $("emailBildirim").checked,
+      tarayiciBildirim: $("tarayiciBildirim").checked,
+    }));
+    UYARI_GUNU = s.uyariGunu;
+    TARAYICI_BILDIRIM = s.tarayiciBildirim;
+    kanalDurumlariniYaz(s.emailHazir);
+    $("ayarMesaj").textContent = "Kaydedildi.";
+    const [gosterilen] = await Promise.all([listeyiYukle(), bildirimleriYukle()]);
+    if (!oncekiTarayici && TARAYICI_BILDIRIM && gosterilen === 0 && "Notification" in window && Notification.permission === "granted") {
+      const ok = await tarayiciBildirimiGoster("Tarayıcı bildirimleri etkinleştirildi.");
+      if (!ok) $("ayarMesaj").textContent = "Ayar kaydedildi, ancak bu tarayıcıda bildirim gösterilemedi.";
+    }
+  } catch (hata) {
+    $("ayarMesaj").textContent = hata.message;
+  }
+});
+
+// --- Tarayıcı (masaüstü / mobil) bildirimleri ---
+let swKayitSozu = null;
+
+function swKayitGetir() {
+  if (!("serviceWorker" in navigator)) return Promise.resolve(null);
+  if (!swKayitSozu) {
+    swKayitSozu = navigator.serviceWorker
+      .register("/sw.js")
+      .then(() => navigator.serviceWorker.ready)
+      .catch(() => null);
+  }
+  return swKayitSozu;
+}
+
+if ("serviceWorker" in navigator) swKayitGetir();
+
+async function tarayiciBildirimiGoster(mesaj, tag) {
+  const secenek = tag ? { body: mesaj, tag } : { body: mesaj };
+  const kayit = await swKayitGetir();
+  if (kayit && typeof kayit.showNotification === "function") {
+    try {
+      await kayit.showNotification("Abonelik Takip", secenek);
+      return true;
+    } catch {
+      // Service Worker başarısızsa klasik Notification dene
+    }
+  }
+  try {
+    new Notification("Abonelik Takip", secenek);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function tarayiciAnahtar() {
+  return `tarayici_bildirim_${KULLANICI_EMAIL || "varsayilan"}`;
+}
+
+function tarayiciMesaji(a) {
+  const tutar = `${para(a.tutar)} TL`;
+  if (a.kalanGun < 0) return `GECİKMİŞ: ${a.isim} (${tutar}) ödemesi ${Math.abs(a.kalanGun)} gün önce bitti.`;
+  if (a.kalanGun === 0) return `BUGÜN: ${a.isim} (${tutar}) ödemesi bugün.`;
+  return `Yaklaşıyor: ${a.isim} (${tutar}) ödemesine ${a.kalanGun} gün kaldı.`;
+}
+
+async function tarayiciKontrolEt() {
+  if (!TARAYICI_BILDIRIM || !("Notification" in window) || Notification.permission !== "granted") {
+    return 0;
+  }
+  let gonderilenler = [];
+  try {
+    gonderilenler = JSON.parse(localStorage.getItem(tarayiciAnahtar()) || "[]");
+  } catch {
+    gonderilenler = [];
+  }
+  const kume = new Set(gonderilenler);
+  let yeniSayi = 0;
+
+  for (const a of tumAbonelikler) {
+    if (a.tamamlandi || a.kalanGun > UYARI_GUNU) continue;
+    const tur = a.kalanGun < 0 ? "gecikmis" : "yaklasan";
+    const anahtar = `${a.id}:${a.sonrakiOdeme}:${tur}`;
+    if (kume.has(anahtar)) continue;
+
+    if (await tarayiciBildirimiGoster(tarayiciMesaji(a), anahtar)) {
+      kume.add(anahtar);
+      yeniSayi++;
+    }
+  }
+
+  if (yeniSayi > 0) {
+    localStorage.setItem(tarayiciAnahtar(), JSON.stringify([...kume].slice(-100)));
+  }
+  return yeniSayi;
+}
+
+// --- Site içi bildirimler ---
+function zamanYaz(metin) {
+  // Veritabanı UTC saklıyor, burada yerel saate çeviriyoruz
+  return new Date(metin.replace(" ", "T") + "Z").toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" });
+}
+
+let silOnayZamanlayici = null;
+let bildirimSiliniyor = false;
+
+function silOnaySifirla() {
+  clearTimeout(silOnayZamanlayici);
+  silOnayZamanlayici = null;
+  $("bildirimSilOnay").hidden = true;
+  $("bildirimSilEvetBtn").disabled = true;
+  $("bildirimSilIptalBtn").disabled = false;
+  $("bildirimSilBtn").hidden = false;
+}
+
+function bildirimSatiri(n) {
+  const satir = document.createElement("div");
+  satir.className = "bildirim" + (n.okundu ? "" : " yeni");
+
+  const icerik = document.createElement("div");
+  icerik.className = "bildirim-icerik";
+  icerik.textContent = (n.okundu ? "" : "● ") + n.mesaj;
+  const zaman = document.createElement("small");
+  zaman.textContent = " · " + zamanYaz(n.olusturma);
+  icerik.append(zaman);
+
+  const ogeler = [];
+  if (!n.okundu) {
+    ogeler.push({
+      metin: "Okundu yap",
+      tiklama: () => bildirimMenuIslem(`/api/bildirimler/${n.id}/okundu`, "POST"),
+    });
+  }
+  ogeler.push({
+    metin: "Sil",
+    sinif: "tehlike",
+    tiklama: () => bildirimMenuIslem(`/api/bildirimler/${n.id}`, "DELETE"),
+  });
+
+  const menu = menuOlustur("Bildirim işlemleri", ogeler, () => {
+    const listeKutu = $("bildirimListe");
+    return listeKutu.classList.contains("kaydirmali")
+      ? listeKutu.getBoundingClientRect().bottom
+      : window.innerHeight - 8;
+  });
+
+  satir.append(icerik, menu);
+  return satir;
+}
+
+async function bildirimMenuIslem(url, method) {
+  try {
+    mesajGoster("");
+    await api(url, { method });
+    await bildirimleriYukle();
+  } catch (e) {
+    mesajGoster(e.message);
+  }
+}
+
+async function bildirimleriYukle() {
+  const b = await api("/api/bildirimler");
+
+  silOnaySifirla();
+  $("bildirimBolumu").hidden = b.bildirimler.length === 0;
+  $("bildirimBaslik").textContent = b.okunmamis > 0 ? `Bildirimler (${b.okunmamis} yeni)` : "Bildirimler";
+  $("bildirimListe").classList.toggle("kaydirmali", b.bildirimler.length > 5);
+
+  $("bildirimListe").replaceChildren(...b.bildirimler.map(bildirimSatiri));
+}
+
+$("bildirimSilBtn").addEventListener("click", () => {
+  $("bildirimSilBtn").hidden = true;
+  $("bildirimSilOnay").hidden = false;
+  $("bildirimSilEvetBtn").disabled = true;
+  clearTimeout(silOnayZamanlayici);
+  // Çift tıklamada yanlışlıkla hemen onaylanmasın diye kısa kilit
+  silOnayZamanlayici = setTimeout(() => {
+    $("bildirimSilEvetBtn").disabled = false;
+  }, 600);
+});
+
+$("bildirimSilIptalBtn").addEventListener("click", silOnaySifirla);
+
+$("bildirimSilEvetBtn").addEventListener("click", async () => {
+  if (bildirimSiliniyor) return;
+  bildirimSiliniyor = true;
+  $("bildirimSilEvetBtn").disabled = true;
+  $("bildirimSilIptalBtn").disabled = true;
+  try {
+    mesajGoster("");
+    await api("/api/bildirimler", { method: "DELETE" });
+    await bildirimleriYukle();
+  } catch (e) {
+    silOnaySifirla();
+    mesajGoster(e.message);
+  } finally {
+    bildirimSiliniyor = false;
+  }
+});
+
+    // --- Tema seçimi ---
+    const TEMALAR = [
+      { id: "gece", ad: "Gece Mavisi", renk: "#3b82f6" },
+      { id: "zumrut", ad: "Zümrüt Koyu", renk: "#059669" },
+      { id: "indigo", ad: "Koyu İndigo", renk: "#7c3aed" },
+      { id: "antrasit", ad: "Sıcak Antrasit", renk: "#ea580c" },
+    ];
+
+    function temaUygula(id) {
+      const gecerli = TEMALAR.some((t) => t.id === id) ? id : "gece";
+      document.documentElement.dataset.tema = gecerli;
+      try { localStorage.setItem("abonelik_tema", gecerli); } catch {}
+      for (const btn of $("temaListesi").querySelectorAll(".tema-btn")) {
+        const secili = btn.dataset.tema === gecerli;
+        btn.classList.toggle("secili", secili);
+        btn.setAttribute("aria-checked", String(secili));
+      }
+    }
+
+    $("temaListesi").replaceChildren(
+      ...TEMALAR.map((t) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tema-btn";
+        btn.dataset.tema = t.id;
+        btn.setAttribute("role", "radio");
+        const nokta = document.createElement("span");
+        nokta.className = "tema-nokta";
+        nokta.style.background = t.renk;
+        btn.append(nokta, t.ad);
+        btn.addEventListener("click", () => temaUygula(t.id));
+        return btn;
+      })
+    );
+    temaUygula(document.documentElement.dataset.tema || "gece");
+
+    async function baslangicYukle() {
+      const [ben, ayar] = await Promise.all([api("/api/ben"), api("/api/ayarlar")]);
+      KULLANICI_EMAIL = ben.email;
+      $("kullanici").textContent = ben.email;
+      UYARI_GUNU = ayar.uyariGunu;
+      TARAYICI_BILDIRIM = ayar.tarayiciBildirim;
+      $("uyariGunu").value = ayar.uyariGunu;
+      $("siteBildirim").checked = ayar.siteBildirim;
+      $("emailBildirim").checked = ayar.emailBildirim;
+      $("tarayiciBildirim").checked = ayar.tarayiciBildirim;
+      kanalDurumlariniYaz(ayar.emailHazir);
+      await hepsiniYenile();
+    }
+
+    baslangicYukle().catch((e) => mesajGoster(e.message));
+    setInterval(() => {
+      listeyiYukle().catch(() => {});
+      bildirimleriYukle().catch(() => {});
+    }, 60 * 60 * 1000);
+  </script>
+</body>
+</html>
