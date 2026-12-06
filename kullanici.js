@@ -54,9 +54,38 @@ function girisYap(email, sifre) {
 
   const k = db.prepare("SELECT id, email, sifre_hash FROM kullanicilar WHERE email = ?")
     .get(email.trim().toLowerCase());
-  if (!k || !bcrypt.compareSync(sifre, k.sifre_hash)) return hataMesaji;
+  if (!k || !k.sifre_hash || !bcrypt.compareSync(sifre, k.sifre_hash)) return hataMesaji;
 
   return { id: k.id, email: k.email };
+}
+
+function googleIleGiris({ googleId, email }) {
+  if (!googleId || !emailGecerliMi(email)) {
+    return { hata: "Google hesap bilgisi doğrulanamadı." };
+  }
+  const temizEmail = email.trim().toLowerCase();
+
+  const googleKullanici = db.prepare("SELECT id, email FROM kullanicilar WHERE google_id = ?").get(googleId);
+  if (googleKullanici) return { id: googleKullanici.id, email: googleKullanici.email };
+
+  const mevcut = db.prepare("SELECT id, email FROM kullanicilar WHERE email = ?").get(temizEmail);
+  if (mevcut) {
+    db.prepare("UPDATE kullanicilar SET google_id = ? WHERE id = ?").run(googleId, mevcut.id);
+    return { id: mevcut.id, email: mevcut.email };
+  }
+
+  const islem = db.transaction(() => {
+    const ilkKullanici = db.prepare("SELECT COUNT(*) AS n FROM kullanicilar").get().n === 0;
+    const id = Number(
+      db.prepare("INSERT INTO kullanicilar (email, sifre_hash, google_id) VALUES (?, NULL, ?)").run(temizEmail, googleId).lastInsertRowid
+    );
+    if (ilkKullanici) {
+      db.prepare("UPDATE abonelikler SET kullanici_id = ? WHERE kullanici_id IS NULL").run(id);
+    }
+    return id;
+  });
+
+  return { id: islem(), email: temizEmail };
 }
 
 function oturumOlustur(kullaniciId) {
@@ -187,8 +216,71 @@ function ayarKaydet(id, { uyariGunu, siteBildirim, emailBildirim, tarayiciBildir
   return { uyariGunu, siteBildirim, emailBildirim, tarayiciBildirim };
 }
 
+function kullaniciProfilGetir(id) {
+  const k = db.prepare("SELECT id, email, sifre_hash, google_id, olusturma FROM kullanicilar WHERE id = ?").get(id);
+  if (!k) return null;
+  return {
+    email: k.email,
+    sifreVar: Boolean(k.sifre_hash),
+    googleBagli: Boolean(k.google_id),
+    olusturma: k.olusturma,
+  };
+}
+
+function sifreDegistir(kullaniciId, mevcutToken, { mevcutSifre, yeniSifre } = {}) {
+  const sHata = sifreHatasi(yeniSifre);
+  if (sHata) return { hata: sHata };
+
+  const k = db.prepare("SELECT id, sifre_hash FROM kullanicilar WHERE id = ?").get(kullaniciId);
+  if (!k) return { hata: "Kullanıcı bulunamadı." };
+
+  if (k.sifre_hash) {
+    if (typeof mevcutSifre !== "string" || !bcrypt.compareSync(mevcutSifre, k.sifre_hash)) {
+      return { hata: "Mevcut şifre hatalı." };
+    }
+  }
+
+  const yeniHash = bcrypt.hashSync(yeniSifre, 10);
+  db.transaction(() => {
+    db.prepare("UPDATE kullanicilar SET sifre_hash = ? WHERE id = ?").run(yeniHash, kullaniciId);
+    if (typeof mevcutToken === "string" && mevcutToken) {
+      db.prepare("DELETE FROM oturumlar WHERE kullanici_id = ? AND token != ?").run(kullaniciId, ozet(mevcutToken));
+    } else {
+      db.prepare("DELETE FROM oturumlar WHERE kullanici_id = ?").run(kullaniciId);
+    }
+  })();
+
+  return { tamam: true };
+}
+
+function tumOturumlariSil(kullaniciId) {
+  db.prepare("DELETE FROM oturumlar WHERE kullanici_id = ?").run(kullaniciId);
+}
+
+function hesapSil(kullaniciId, { sifre, onayEmail } = {}) {
+  const k = db.prepare("SELECT id, email, sifre_hash FROM kullanicilar WHERE id = ?").get(kullaniciId);
+  if (!k) return { hata: "Kullanıcı bulunamadı." };
+
+  if (k.sifre_hash) {
+    if (typeof sifre !== "string" || !bcrypt.compareSync(sifre, k.sifre_hash)) {
+      return { hata: "Hesabı silmek için mevcut şifrenizi doğru girin." };
+    }
+  } else if (typeof onayEmail !== "string" || onayEmail.trim().toLowerCase() !== k.email) {
+    return { hata: "Onay için e-posta adresinizi eksiksiz yazın." };
+  }
+
+  // abonelikler tablosunda ON DELETE CASCADE olmadığı için önce abonelikleri temizliyoruz
+  db.transaction(() => {
+    db.prepare("DELETE FROM abonelikler WHERE kullanici_id = ?").run(kullaniciId);
+    db.prepare("DELETE FROM kullanicilar WHERE id = ?").run(kullaniciId);
+  })();
+
+  return { tamam: true };
+}
+
 module.exports = {
-  OTURUM_SURESI_MS, kayitOl, girisYap, oturumOlustur, oturumdanKullanici, oturumSil,
+  OTURUM_SURESI_MS, kayitOl, girisYap, googleIleGiris, oturumOlustur, oturumdanKullanici, oturumSil,
   sifreSifirlamaKoduOlustur, sifreSifirla,
   ayarGetir, ayarKaydet,
+  kullaniciProfilGetir, sifreDegistir, tumOturumlariSil, hesapSil,
 };

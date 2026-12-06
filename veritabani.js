@@ -17,7 +17,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS kullanicilar (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     email       TEXT NOT NULL UNIQUE,
-    sifre_hash  TEXT NOT NULL,
+    sifre_hash  TEXT,
     olusturma   TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
@@ -97,7 +97,7 @@ for (const [ad, tanim] of Object.entries(odemeSutunlari)) {
   }
 }
 
-// Bildirim ayarları için kullanıcı tablosuna sütunlar (sadece bir kez çalışır)
+// Bildirim ayarları ve Google girişi için kullanıcı tablosuna sütunlar (sadece bir kez çalışır)
 const kullaniciSutunlari = db.prepare("PRAGMA table_info(kullanicilar)").all().map((s) => s.name);
 const eklenecekSutunlar = {
   uyari_gunu: "INTEGER NOT NULL DEFAULT 3",
@@ -105,11 +105,44 @@ const eklenecekSutunlar = {
   telegram_chat_id: "TEXT",
   site_bildirim: "INTEGER NOT NULL DEFAULT 1",
   tarayici_bildirim: "INTEGER NOT NULL DEFAULT 0",
+  google_id: "TEXT",
 };
 for (const [ad, tanim] of Object.entries(eklenecekSutunlar)) {
   if (!kullaniciSutunlari.includes(ad)) {
     db.exec(`ALTER TABLE kullanicilar ADD COLUMN ${ad} ${tanim}`);
   }
+}
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_kullanicilar_google_id ON kullanicilar(google_id) WHERE google_id IS NOT NULL");
+
+// Google ile kayıt olacak kullanıcılar için sifre_hash sütununu boş bırakılabilir yap (sadece bir kez çalışır)
+const sifreSutunu = db.prepare("PRAGMA table_info(kullanicilar)").all().find((s) => s.name === "sifre_hash");
+if (sifreSutunu && sifreSutunu.notnull === 1) {
+  db.pragma("foreign_keys = OFF");
+  db.transaction(() => {
+    db.exec(`
+      CREATE TABLE kullanicilar_yeni (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        email             TEXT NOT NULL UNIQUE,
+        sifre_hash        TEXT,
+        olusturma         TEXT NOT NULL DEFAULT (datetime('now')),
+        uyari_gunu        INTEGER NOT NULL DEFAULT 3,
+        email_bildirim    INTEGER NOT NULL DEFAULT 0,
+        telegram_chat_id  TEXT,
+        site_bildirim     INTEGER NOT NULL DEFAULT 1,
+        tarayici_bildirim INTEGER NOT NULL DEFAULT 0,
+        google_id         TEXT
+      );
+      INSERT INTO kullanicilar_yeni (
+        id, email, sifre_hash, olusturma, uyari_gunu, email_bildirim, telegram_chat_id, site_bildirim, tarayici_bildirim, google_id
+      )
+      SELECT id, email, sifre_hash, olusturma, uyari_gunu, email_bildirim, telegram_chat_id, site_bildirim, tarayici_bildirim, google_id
+      FROM kullanicilar;
+      DROP TABLE kullanicilar;
+      ALTER TABLE kullanicilar_yeni RENAME TO kullanicilar;
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_kullanicilar_google_id ON kullanicilar(google_id) WHERE google_id IS NOT NULL;
+    `);
+  })();
+  db.pragma("foreign_keys = ON");
 }
 
 // Hangi ödemeye hangi kanaldan bildirim gitti

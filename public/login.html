@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Abonelik">
   <title>Giriş - Abonelik Takip</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="stylesheet" href="/tema.css">
   <script>try { const t = localStorage.getItem("abonelik_tema"); if (t) document.documentElement.dataset.tema = t; } catch {}</script>
   <style>
@@ -26,6 +33,16 @@
     #mesaj { min-height: 1.3em; color: #f87171; }
     #mesaj.bilgi { color: #4ade80; }
     .alt-baglantilar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .9rem; }
+    .google-kutu { display: grid; gap: 12px; margin-top: 14px; }
+    .ayirici { display: flex; align-items: center; gap: 10px; font-size: .82rem; opacity: .65; }
+    .ayirici::before, .ayirici::after { content: ""; flex: 1; height: 1px; background: var(--kenar); }
+    .google-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 9px 12px; border-radius: 6px; border: 1px solid var(--kenar);
+      background: var(--kutu); color: var(--yazi); text-decoration: none; font-weight: 500;
+      transition: border-color .15s, background .15s;
+    }
+    .google-btn:hover { border-color: var(--vurgu); background: var(--vurgu-yumusak); }
   </style>
 </head>
 <body>
@@ -60,10 +77,27 @@
     <a href="#" id="gecis">Hesabın yok mu? Kayıt ol</a>
     <a href="#" id="unuttum">Şifremi unuttum</a>
   </p>
+  <div id="googleKutu" class="google-kutu" hidden>
+    <div class="ayirici">veya</div>
+    <a class="google-btn" href="/api/auth/google">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+        <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/>
+        <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
+        <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4 3.1c1-2.9 3.7-4.9 6.8-4.9z"/>
+      </svg>
+      <span>Google ile devam et</span>
+    </a>
+  </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
     let mod = "giris"; // "giris", "kayit", "sifirla-istek", "sifirla-onay"
+    let googleAktif = false;
+
+    function googleKutuGuncelle() {
+      $("googleKutu").hidden = !googleAktif || (mod !== "giris" && mod !== "kayit");
+    }
 
     function mesajYaz(metin, bilgiMi = false) {
       $("mesaj").textContent = metin || "";
@@ -92,6 +126,7 @@
       $("sifre").required = !istek;
       $("sifreBaslik").textContent = onay ? "Yeni şifre" : "Şifre";
       $("sifre").autocomplete = giris ? "current-password" : "new-password";
+      googleKutuGuncelle();
 
       if (!koruMesaj) mesajYaz("");
     }
@@ -162,6 +197,25 @@
         $("gonder").disabled = false;
       }
     });
+
+    const urlHata = new URLSearchParams(location.search).get("hata");
+    if (urlHata) {
+      const hataMetinleri = {
+        google_iptal: "Google ile giriş iptal edildi.",
+        google_kapali: "Google ile giriş şu anda yapılandırılmamış.",
+        google_hata: "Google ile giriş sırasında bir hata oluştu. Tekrar deneyin.",
+      };
+      mesajYaz(hataMetinleri[urlHata] || "Giriş yapılamadı.");
+      history.replaceState(null, "", "/login.html");
+    }
+
+    fetch("/api/auth/durum")
+      .then((r) => r.json())
+      .then((veri) => {
+        googleAktif = Boolean(veri && veri.google);
+        googleKutuGuncelle();
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>

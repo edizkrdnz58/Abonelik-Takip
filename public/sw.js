@@ -1,3 +1,49 @@
+const CACHE_ADI = "abonelik-statik-v1";
+const STATIK_DOSYALAR = [
+  "/tema.css",
+  "/manifest.json",
+  "/icon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_ADI).then((cache) => cache.addAll(STATIK_DOSYALAR)).catch(() => {})
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((adlar) =>
+      Promise.all(adlar.filter((ad) => ad !== CACHE_ADI).map((ad) => caches.delete(ad)))
+    )
+  );
+  self.clients.claim();
+});
+
+// Yalnızca sabit statik dosyalar için ağ-öncelikli önbellek kullan; API ve HTML sayfalarını asla önbelleğe alma
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || !STATIK_DOSYALAR.includes(url.pathname)) return;
+
+  event.respondWith(
+    fetch(req)
+      .then((yanit) => {
+        if (yanit && yanit.ok) {
+          const kopya = yanit.clone();
+          caches.open(CACHE_ADI).then((cache) => cache.put(req, kopya)).catch(() => {});
+        }
+        return yanit;
+      })
+      .catch(() => caches.match(req))
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(

@@ -399,10 +399,132 @@ function ozetHesapla(liste) {
   };
 }
 
+function aylikTakvimOlaylari(abonelikler, yil, ay) {
+  const ayMetni = String(ay).padStart(2, "0");
+  const ayBasi = `${yil}-${ayMetni}-01`;
+  const aySonGun = new Date(yil, ay, 0).getDate();
+  const aySonu = `${yil}-${ayMetni}-${String(aySonGun).padStart(2, "0")}`;
+  const olaylar = [];
+
+  for (const a of abonelikler) {
+    if (tamamlandiMi(a)) continue;
+    const kalanTaksit =
+      a.tur === "odeme" && a.taksitSayisi ? Math.max(0, a.taksitSayisi - a.odenenTaksit) : Infinity;
+    if (kalanTaksit <= 0) continue;
+
+    let gecici = { ...a };
+    let adim = 0;
+    const MAX_ADIM = 400;
+
+    while (adim < kalanTaksit && adim < MAX_ADIM && gecici.sonrakiOdeme <= aySonu) {
+      if (gecici.sonrakiOdeme >= ayBasi) {
+        olaylar.push({
+          tarih: gecici.sonrakiOdeme,
+          gun: Number(gecici.sonrakiOdeme.split("-")[2]),
+          id: a.id,
+          isim: a.isim,
+          tur: a.tur || "abonelik",
+          tutar: a.tutar,
+          taksitBilgi:
+            a.tur === "odeme" && a.taksitSayisi > 1 ? `${a.odenenTaksit + adim + 1}/${a.taksitSayisi}` : null,
+          gecikmis: adim === 0 && kalanGunHesapla(a.sonrakiOdeme) < 0,
+        });
+      }
+      if (a.tur === "odeme" && a.taksitSayisi === 1) break;
+      const sonraki = sonrakiTarihHesapla(gecici);
+      if (!sonraki || sonraki <= gecici.sonrakiOdeme) break;
+      gecici = { ...gecici, sonrakiOdeme: sonraki };
+      adim++;
+    }
+  }
+
+  olaylar.sort((a, b) => a.tarih.localeCompare(b.tarih) || a.isim.localeCompare(b.isim, "tr"));
+  return olaylar;
+}
+
+function icsKacis(metin) {
+  return String(metin || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\r?\n/g, "\\n")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,");
+}
+
+function icsTarih(metin) {
+  return metin.replace(/-/g, "");
+}
+
+function icsSonrakiGun(metin) {
+  const [y, a, g] = metin.split("-").map(Number);
+  return icsTarih(tarihiMetneCevir(new Date(y, a - 1, g + 1)));
+}
+
+function icsRrule(a) {
+  if (a.tur === "odeme" && a.taksitSayisi === 1) return null;
+  const aralik = a.periyotAraligi || 1;
+  const yon = a.periyotYonu || "aralik";
+  if (yon === "siklik" && aralik > 1) return null;
+
+  const freqMap = { gunluk: "DAILY", haftalik: "WEEKLY", aylik: "MONTHLY", yillik: "YEARLY" };
+  const freq = freqMap[a.periyot];
+  if (!freq) return null;
+
+  const parcalar = [`FREQ=${freq}`, `INTERVAL=${aralik}`];
+  if (a.tur === "odeme" && a.taksitSayisi > 1) {
+    parcalar.push(`COUNT=${Math.max(1, a.taksitSayisi - a.odenenTaksit)}`);
+  }
+  return parcalar.join(";");
+}
+
+function icsOlustur(abonelikler) {
+  const simdiDamga = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const satirlar = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Abonelik Takip//TR",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "X-WR-CALNAME:Abonelik Takip",
+  ];
+
+  for (const a of abonelikler) {
+    if (tamamlandiMi(a)) continue;
+    const tutar = a.tutar.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const turEtiket = a.tur === "odeme" ? "Ödeme" : "Abonelik";
+    const taksit =
+      a.tur === "odeme" && a.taksitSayisi > 1 ? ` (${a.odenenTaksit + 1}/${a.taksitSayisi}. taksit)` : "";
+    const ozet = `${a.isim}${taksit} - ${tutar} TL`;
+
+    satirlar.push(
+      "BEGIN:VEVENT",
+      `UID:abonelik-${a.id}-${icsTarih(a.sonrakiOdeme)}@aboneliktakip.app`,
+      `DTSTAMP:${simdiDamga}`,
+      `DTSTART;VALUE=DATE:${icsTarih(a.sonrakiOdeme)}`,
+      `DTEND;VALUE=DATE:${icsSonrakiGun(a.sonrakiOdeme)}`,
+      `SUMMARY:${icsKacis(ozet)}`,
+      `DESCRIPTION:${icsKacis(`${turEtiket}: ${a.isim} (${tutar} TL)`)}`
+    );
+    const rrule = icsRrule(a);
+    if (rrule) satirlar.push(`RRULE:${rrule}`);
+    satirlar.push(
+      "BEGIN:VALARM",
+      "TRIGGER:-P1D",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${icsKacis(`Yarın ödeme: ${ozet}`)}`,
+      "END:VALARM",
+      "END:VEVENT"
+    );
+  }
+
+  satirlar.push("END:VCALENDAR", "");
+  return satirlar.join("\r\n");
+}
+
 module.exports = {
   listele, getir, ekle, guncelle, tarihGuncelle, sil, govdeHazirla,
   odendiKaydet, odemeGeriAl, odemeGecmisiGetir,
   tarihiMetneCevir, tarihGecerliMi, kalanGunHesapla, sonrakiTarihHesapla,
   dogrula, aylikKarsiligi, ozetHesapla,
   tamamlandiMi, kalanBorcHesapla, sonTaksitTarihi, yillikOdemeToplami,
+  aylikTakvimOlaylari, icsOlustur,
 };

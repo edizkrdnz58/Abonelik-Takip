@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Abonelik">
   <title>Abonelik Takip</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="stylesheet" href="/tema.css">
   <script>try { const t = localStorage.getItem("abonelik_tema"); if (t) document.documentElement.dataset.tema = t; } catch {}</script>
   <style>
@@ -114,6 +121,33 @@
     .tema-btn.secili { border-color: var(--vurgu); background: var(--vurgu-yumusak); font-weight: 600; }
     .tema-nokta { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff4; flex-shrink: 0; }
     .ayar-alt, .modal-alt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ayar-buton-grup { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ayar-link-btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .85rem; padding: 7px 11px; border-radius: 6px; background: var(--kutu); color: var(--yazi); border: 1px solid var(--kenar); text-decoration: none; cursor: pointer; }
+    .ayar-link-btn:hover { border-color: var(--vurgu); background: var(--vurgu-yumusak); }
+    .takvim-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .takvim-gezinme { display: flex; align-items: center; gap: 6px; }
+    .takvim-gezinme strong { min-width: 120px; text-align: center; font-size: .95rem; }
+    .takvim-gun-adlari, .takvim-izgara { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .takvim-gun-adlari { margin-bottom: 4px; text-align: center; font-size: .75rem; opacity: .7; font-weight: 600; }
+    .takvim-hucre { min-height: 46px; padding: 5px 4px; border-radius: 8px; border: 1px solid var(--kenar); background: var(--kutu); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; font-size: .84rem; }
+    .takvim-hucre.bos { opacity: 0; pointer-events: none; border-color: transparent; background: transparent; }
+    .takvim-hucre.bugun { border-color: var(--vurgu); }
+    .takvim-hucre.secili { background: var(--vurgu-yumusak); border-color: var(--vurgu); font-weight: 700; }
+    .takvim-hucre.gecikmis { border-color: #dc262699; }
+    .takvim-noktalar { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; min-height: 7px; }
+    .takvim-nokta { width: 6px; height: 6px; border-radius: 50%; background: var(--vurgu); }
+    .takvim-nokta.gecikmis { background: #dc2626; }
+    .takvim-nokta.odeme { background: #f59e0b; }
+    .takvim-detay { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--kutu); border: 1px solid var(--kenar); display: grid; gap: 6px; }
+    .takvim-detay-baslik { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .86rem; opacity: .8; flex-wrap: wrap; }
+    .takvim-olay { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .9rem; padding-top: 6px; border-top: 1px solid var(--kenar); }
+    .takvim-olay small { opacity: .72; }
+    .hesap-form { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 10px 12px; border: 1px solid var(--kenar); border-radius: 8px; background: var(--kutu); }
+    .tehlike-kutu { border: 1px solid #dc262655; border-radius: 8px; padding: 10px 12px; background: #dc262612; }
+    .tehlike-kutu summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: #f87171; }
+    .tehlike-kutu form { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+    #hesapMesaj, #hesapSilMesaj { font-size: .86rem; min-height: 1.1em; color: #f87171; }
+    #hesapMesaj.bilgi { color: #4ade80; }
     .modal-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--kenar); grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
     .modal-alt { grid-column: 1 / -1; }
     .aralik-kutu { grid-column: 1 / -1; display: grid; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--kutu); }
@@ -174,6 +208,7 @@
     <div class="ayar-sekmeler" role="tablist" aria-label="Ayar kategorileri">
       <button id="ayarBildirimSekmeBtn" class="ayar-sekme aktif" type="button" role="tab" aria-selected="true" aria-controls="ayarBildirimPanel">Bildirimler</button>
       <button id="ayarGorunumSekmeBtn" class="ayar-sekme" type="button" role="tab" aria-selected="false" aria-controls="ayarGorunumPanel">Görünüm</button>
+      <button id="ayarHesapSekmeBtn" class="ayar-sekme" type="button" role="tab" aria-selected="false" aria-controls="ayarHesapPanel">Hesap</button>
     </div>
     <div id="ayarBildirimPanel" class="ayar-panel" role="tabpanel" aria-labelledby="ayarBildirimSekmeBtn">
       <form id="ayarForm" style="display:grid; gap:12px">
@@ -227,6 +262,62 @@
         <div id="temaListesi" class="tema-listesi" role="radiogroup" aria-label="Tema seçimi"></div>
       </div>
     </div>
+    <div id="ayarHesapPanel" class="ayar-panel" role="tabpanel" aria-labelledby="ayarHesapSekmeBtn" hidden>
+      <div class="ayar-satir">
+        <span class="ayar-satir-bilgi">
+          <span id="hesapEmail">-</span>
+          <small id="hesapBaglantiBilgi"></small>
+        </span>
+      </div>
+      <div class="ayar-grup">
+        <div class="ayar-grup-baslik" id="sifreGrupBaslik">Şifre</div>
+        <form id="sifreDegistirForm" class="hesap-form">
+          <label id="mevcutSifreKutu">Mevcut şifre
+            <input id="mevcutSifre" type="password" autocomplete="current-password">
+          </label>
+          <label><span id="yeniSifreEtiket">Yeni şifre</span>
+            <input id="yeniSifre" type="password" minlength="8" maxlength="72" required autocomplete="new-password">
+          </label>
+          <div class="ayar-alt">
+            <button id="sifreDegistirBtn" class="ana" type="submit">Şifreyi güncelle</button>
+            <span id="hesapMesaj"></span>
+          </div>
+        </form>
+      </div>
+      <div class="ayar-grup">
+        <div class="ayar-grup-baslik">Veri ve oturum</div>
+        <div class="ayar-satir">
+          <span class="ayar-satir-bilgi">
+            <span>Verilerini dışa aktar</span>
+            <small>Excel (CSV) veya tam yedek (JSON)</small>
+          </span>
+          <div class="ayar-buton-grup">
+            <a class="ayar-link-btn" href="/api/disa-aktar?format=csv">CSV</a>
+            <a class="ayar-link-btn" href="/api/disa-aktar?format=json">JSON</a>
+          </div>
+        </div>
+        <div class="ayar-satir">
+          <span class="ayar-satir-bilgi">
+            <span>Açık oturumlar</span>
+            <small>Diğer cihazlar dahil tüm oturumları kapat</small>
+          </span>
+          <button id="tumCikisBtn" type="button">Tümünden çık</button>
+        </div>
+      </div>
+      <details class="tehlike-kutu">
+        <summary>Hesabı kalıcı olarak sil</summary>
+        <form id="hesapSilForm">
+          <small style="opacity:.8">Bu işlem tüm abonelik, ödeme geçmişi ve bildirimlerini kalıcı olarak siler.</small>
+          <label><span id="hesapSilOnayEtiket">Onay için mevcut şifreni gir</span>
+            <input id="hesapSilOnayInput" required autocomplete="off">
+          </label>
+          <div class="ayar-alt">
+            <button id="hesapSilBtn" class="tehlike" type="submit">Hesabı sil</button>
+            <span id="hesapSilMesaj"></span>
+          </div>
+        </form>
+      </details>
+    </div>
   </dialog>
 
   <section id="bildirimBolumu" hidden>
@@ -245,13 +336,30 @@
   </section>
 
   <section>
-    <div class="ust ozet-ust" role="tablist" aria-label="Özet ve ödeme geçmişi">
+    <div class="ust ozet-ust" role="tablist" aria-label="Özet, takvim ve ödeme geçmişi">
       <button id="ozetSekmeBtn" class="sekme aktif" type="button" role="tab" aria-selected="true">Özet</button>
+      <button id="takvimSekmeBtn" class="sekme" type="button" role="tab" aria-selected="false">Takvim</button>
       <button id="gecmisSekmeBtn" class="sekme" type="button" role="tab" aria-selected="false">Ödeme geçmişi</button>
     </div>
     <div id="ozetPanel">
       <div class="ozet" id="ozet"></div>
       <div id="aboneGrafik" class="grafik-kutu" hidden></div>
+    </div>
+    <div id="takvimPanel" hidden>
+      <div class="takvim-ust">
+        <div class="takvim-gezinme">
+          <button id="takvimOncekiBtn" type="button" aria-label="Önceki ay">‹</button>
+          <strong id="takvimBaslik"></strong>
+          <button id="takvimSonrakiBtn" type="button" aria-label="Sonraki ay">›</button>
+          <button id="takvimBugunBtn" type="button">Bugün</button>
+        </div>
+        <a class="ayar-link-btn" href="/api/takvim.ics">Takvime aktar (.ics)</a>
+      </div>
+      <div class="takvim-gun-adlari" aria-hidden="true">
+        <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+      </div>
+      <div id="takvimIzgara" class="takvim-izgara"></div>
+      <div id="takvimDetay" class="takvim-detay"></div>
     </div>
     <div id="gecmisPanel" hidden>
       <div class="ozet" id="gecmisOzet"></div>
@@ -377,6 +485,9 @@
     let UYARI_GUNU = 3;
     let TARAYICI_BILDIRIM = false;
     let KULLANICI_EMAIL = "";
+    let KULLANICI_SIFRE_VAR = true;
+    let KULLANICI_GOOGLE = false;
+    let KULLANICI_OLUSTURMA = "";
     let duzenlenenId = null;
     let tumAbonelikler = [];
     let aktifListe = "abonelik"; // "abonelik" veya "odeme"
@@ -663,18 +774,171 @@
       );
     }
 
+    const OZET_SEKMELER = [
+      ["ozet", "ozetSekmeBtn", "ozetPanel"],
+      ["takvim", "takvimSekmeBtn", "takvimPanel"],
+      ["gecmis", "gecmisSekmeBtn", "gecmisPanel"],
+    ];
+
     function sekmeSec(tur) {
-      const ozetMi = tur === "ozet";
-      $("ozetSekmeBtn").classList.toggle("aktif", ozetMi);
-      $("gecmisSekmeBtn").classList.toggle("aktif", !ozetMi);
-      $("ozetSekmeBtn").setAttribute("aria-selected", String(ozetMi));
-      $("gecmisSekmeBtn").setAttribute("aria-selected", String(!ozetMi));
-      $("ozetPanel").hidden = !ozetMi;
-      $("gecmisPanel").hidden = ozetMi;
+      for (const [ad, btnId, panelId] of OZET_SEKMELER) {
+        const aktif = ad === tur;
+        $(btnId).classList.toggle("aktif", aktif);
+        $(btnId).setAttribute("aria-selected", String(aktif));
+        $(panelId).hidden = !aktif;
+      }
     }
 
     $("ozetSekmeBtn").addEventListener("click", () => sekmeSec("ozet"));
+    $("takvimSekmeBtn").addEventListener("click", () => sekmeSec("takvim"));
     $("gecmisSekmeBtn").addEventListener("click", () => sekmeSec("gecmis"));
+
+    // --- Takvim görünümü ---
+    const bugunTarih = new Date();
+    let takvimYil = bugunTarih.getFullYear();
+    let takvimAy = bugunTarih.getMonth() + 1;
+    let takvimSeciliTarih = null;
+    let takvimOlaylar = [];
+
+    function bugunMetin() {
+      const t = new Date();
+      return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    }
+
+    function takvimDetayCiz() {
+      const kapsayici = $("takvimDetay");
+      const seciliOlaylar = takvimSeciliTarih
+        ? takvimOlaylar.filter((o) => o.tarih === takvimSeciliTarih)
+        : takvimOlaylar;
+
+      const baslik = document.createElement("div");
+      baslik.className = "takvim-detay-baslik";
+      const baslikSol = document.createElement("span");
+      baslikSol.textContent = takvimSeciliTarih
+        ? `${trTarih(takvimSeciliTarih)} ödemeleri (${seciliOlaylar.length})`
+        : `Bu ayki tüm ödemeler (${seciliOlaylar.length})`;
+
+      const toplam = seciliOlaylar.reduce((s, o) => s + o.tutar, 0);
+      const baslikSag = document.createElement("strong");
+      baslikSag.textContent = `${para(toplam)} TL`;
+      baslik.append(baslikSol, baslikSag);
+
+      if (seciliOlaylar.length === 0) {
+        const bos = document.createElement("small");
+        bos.style.opacity = ".75";
+        bos.textContent = takvimSeciliTarih ? "Bu günde ödeme görünmüyor." : "Bu ay planlanmış ödeme yok.";
+        kapsayici.replaceChildren(baslik, bos);
+        return;
+      }
+
+      const satirlar = seciliOlaylar.map((o) => {
+        const satir = document.createElement("div");
+        satir.className = "takvim-olay";
+
+        const sol = document.createElement("div");
+        const ad = document.createElement("strong");
+        ad.textContent = o.isim;
+        const alt = document.createElement("small");
+        const ekler = [trTarih(o.tarih), o.tur === "odeme" ? "Ödeme" : "Abonelik"];
+        if (o.taksitBilgi) ekler.push(`${o.taksitBilgi}. taksit`);
+        if (o.gecikmis) ekler.push("Gecikmiş");
+        alt.textContent = " · " + ekler.join(" · ");
+        sol.append(ad, alt);
+
+        const tutar = document.createElement("b");
+        tutar.textContent = `${para(o.tutar)} TL`;
+        satir.append(sol, tutar);
+        return satir;
+      });
+
+      kapsayici.replaceChildren(baslik, ...satirlar);
+    }
+
+    function takvimCiz() {
+      const ayAdi = new Date(takvimYil, takvimAy - 1, 1).toLocaleDateString("tr-TR", {
+        month: "long",
+        year: "numeric",
+      });
+      $("takvimBaslik").textContent = ayAdi.charAt(0).toLocaleUpperCase("tr-TR") + ayAdi.slice(1);
+
+      const ilkGun = (new Date(takvimYil, takvimAy - 1, 1).getDay() + 6) % 7; // Pazartesi=0
+      const aySonGun = new Date(takvimYil, takvimAy, 0).getDate();
+      const bugun = bugunMetin();
+
+      const gunHaritasi = new Map();
+      for (const o of takvimOlaylar) {
+        if (!gunHaritasi.has(o.tarih)) gunHaritasi.set(o.tarih, []);
+        gunHaritasi.get(o.tarih).push(o);
+      }
+
+      const hucreler = [];
+      for (let i = 0; i < ilkGun; i++) {
+        const bos = document.createElement("div");
+        bos.className = "takvim-hucre bos";
+        bos.setAttribute("aria-hidden", "true");
+        hucreler.push(bos);
+      }
+
+      for (let gun = 1; gun <= aySonGun; gun++) {
+        const tarih = `${takvimYil}-${String(takvimAy).padStart(2, "0")}-${String(gun).padStart(2, "0")}`;
+        const gunOlaylari = gunHaritasi.get(tarih) || [];
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "takvim-hucre";
+        if (tarih === bugun) btn.classList.add("bugun");
+        if (tarih === takvimSeciliTarih) btn.classList.add("secili");
+        if (gunOlaylari.some((o) => o.gecikmis)) btn.classList.add("gecikmis");
+
+        const sayi = document.createElement("span");
+        sayi.textContent = gun;
+
+        const noktalar = document.createElement("span");
+        noktalar.className = "takvim-noktalar";
+        for (const o of gunOlaylari.slice(0, 4)) {
+          const n = document.createElement("span");
+          n.className = "takvim-nokta";
+          if (o.gecikmis) n.classList.add("gecikmis");
+          else if (o.tur === "odeme") n.classList.add("odeme");
+          noktalar.append(n);
+        }
+
+        btn.setAttribute("aria-label", `${trTarih(tarih)} (${gunOlaylari.length} ödeme)`);
+        btn.append(sayi, noktalar);
+        btn.addEventListener("click", () => {
+          takvimSeciliTarih = takvimSeciliTarih === tarih ? null : tarih;
+          takvimCiz();
+        });
+        hucreler.push(btn);
+      }
+
+      $("takvimIzgara").replaceChildren(...hucreler);
+      takvimDetayCiz();
+    }
+
+    async function takvimYukle() {
+      const veri = await api(`/api/takvim?yil=${takvimYil}&ay=${takvimAy}`);
+      takvimOlaylar = veri.olaylar || [];
+      takvimCiz();
+    }
+
+    function takvimAyDegistir(fark) {
+      const yeni = new Date(takvimYil, takvimAy - 1 + fark, 1);
+      takvimYil = yeni.getFullYear();
+      takvimAy = yeni.getMonth() + 1;
+      takvimSeciliTarih = null;
+      takvimYukle().catch((e) => mesajGoster(e.message));
+    }
+
+    $("takvimOncekiBtn").addEventListener("click", () => takvimAyDegistir(-1));
+    $("takvimSonrakiBtn").addEventListener("click", () => takvimAyDegistir(1));
+    $("takvimBugunBtn").addEventListener("click", () => {
+      const t = new Date();
+      takvimYil = t.getFullYear();
+      takvimAy = t.getMonth() + 1;
+      takvimSeciliTarih = bugunMetin();
+      takvimYukle().catch((e) => mesajGoster(e.message));
+    });
 
     // --- Ortak 3 nokta menüsü ---
     function menuleriKapat() {
@@ -958,7 +1222,7 @@
     }
 
     async function hepsiniYenile() {
-      await Promise.all([listeyiYukle(), ozetiYukle(), gecmisiYukle(), bildirimleriYukle()]);
+      await Promise.all([listeyiYukle(), ozetiYukle(), gecmisiYukle(), bildirimleriYukle(), takvimYukle()]);
     }
 
     // Bir işlemi çalıştır, sonra ekranı yenile, hata olursa mesaj göster
@@ -984,17 +1248,22 @@
     modalBagla($("abonelikModal"), $("abonelikKapatBtn"));
     modalBagla($("silOnayModal"), $("silOnayKapatBtn"));
 
+    const AYAR_SEKMELER = [
+      ["bildirim", "ayarBildirimSekmeBtn", "ayarBildirimPanel"],
+      ["gorunum", "ayarGorunumSekmeBtn", "ayarGorunumPanel"],
+      ["hesap", "ayarHesapSekmeBtn", "ayarHesapPanel"],
+    ];
     function ayarSekmeSec(sekme) {
-      const bildirim = sekme === "bildirim";
-      $("ayarBildirimSekmeBtn").classList.toggle("aktif", bildirim);
-      $("ayarBildirimSekmeBtn").setAttribute("aria-selected", String(bildirim));
-      $("ayarGorunumSekmeBtn").classList.toggle("aktif", !bildirim);
-      $("ayarGorunumSekmeBtn").setAttribute("aria-selected", String(!bildirim));
-      $("ayarBildirimPanel").hidden = !bildirim;
-      $("ayarGorunumPanel").hidden = bildirim;
+      for (const [ad, btnId, panelId] of AYAR_SEKMELER) {
+        const aktif = ad === sekme;
+        $(btnId).classList.toggle("aktif", aktif);
+        $(btnId).setAttribute("aria-selected", String(aktif));
+        $(panelId).hidden = !aktif;
+      }
     }
     $("ayarBildirimSekmeBtn").addEventListener("click", () => ayarSekmeSec("bildirim"));
     $("ayarGorunumSekmeBtn").addEventListener("click", () => ayarSekmeSec("gorunum"));
+    $("ayarHesapSekmeBtn").addEventListener("click", () => ayarSekmeSec("hesap"));
 
     $("silOnayIptalBtn").addEventListener("click", () => $("silOnayModal").close());
     $("silOnayModal").addEventListener("close", () => { silinecekAbonelik = null; });
@@ -1256,7 +1525,80 @@ $("tarayiciBildirim").addEventListener("change", async () => {
 
 $("ayarAcBtn").addEventListener("click", () => {
   $("ayarMesaj").textContent = "";
+  $("hesapMesaj").textContent = "";
+  $("hesapSilMesaj").textContent = "";
   $("ayarModal").showModal();
+});
+
+function hesapPaneliniGuncelle() {
+  $("hesapEmail").textContent = KULLANICI_EMAIL || "-";
+  const parcalar = [];
+  parcalar.push(KULLANICI_GOOGLE ? "Google hesabı bağlı" : "E-posta ile kayıtlı");
+  if (KULLANICI_OLUSTURMA) {
+    parcalar.push("Üyelik: " + trTarih(KULLANICI_OLUSTURMA.slice(0, 10)));
+  }
+  $("hesapBaglantiBilgi").textContent = parcalar.join(" · ");
+
+  $("mevcutSifreKutu").hidden = !KULLANICI_SIFRE_VAR;
+  $("mevcutSifre").required = KULLANICI_SIFRE_VAR;
+  $("mevcutSifre").disabled = !KULLANICI_SIFRE_VAR;
+  $("sifreGrupBaslik").textContent = KULLANICI_SIFRE_VAR ? "Şifre değiştir" : "Şifre belirle";
+  $("yeniSifreEtiket").textContent = KULLANICI_SIFRE_VAR ? "Yeni şifre" : "Şifre (en az 8 karakter)";
+  $("sifreDegistirBtn").textContent = KULLANICI_SIFRE_VAR ? "Şifreyi güncelle" : "Şifre oluştur";
+
+  $("hesapSilOnayEtiket").textContent = KULLANICI_SIFRE_VAR
+    ? "Onay için mevcut şifreni gir"
+    : `Onay için e-posta adresini (${KULLANICI_EMAIL}) yaz`;
+  $("hesapSilOnayInput").type = KULLANICI_SIFRE_VAR ? "password" : "email";
+  $("hesapSilOnayInput").placeholder = KULLANICI_SIFRE_VAR ? "" : KULLANICI_EMAIL;
+}
+
+$("sifreDegistirForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("hesapMesaj").textContent = "";
+  $("hesapMesaj").classList.remove("bilgi");
+  $("sifreDegistirBtn").disabled = true;
+  try {
+    await api("/api/hesap/sifre", jsonIstek("POST", {
+      mevcutSifre: $("mevcutSifre").value,
+      yeniSifre: $("yeniSifre").value,
+    }));
+    KULLANICI_SIFRE_VAR = true;
+    $("sifreDegistirForm").reset();
+    hesapPaneliniGuncelle();
+    $("hesapMesaj").classList.add("bilgi");
+    $("hesapMesaj").textContent = "Şifre güncellendi, diğer oturumlar kapatıldı.";
+  } catch (hata) {
+    $("hesapMesaj").textContent = hata.message;
+  } finally {
+    $("sifreDegistirBtn").disabled = false;
+  }
+});
+
+$("tumCikisBtn").addEventListener("click", async () => {
+  $("tumCikisBtn").disabled = true;
+  try {
+    await api("/api/hesap/tum-cikis", { method: "POST" });
+    location.href = "/login.html";
+  } catch (hata) {
+    $("tumCikisBtn").disabled = false;
+    $("hesapMesaj").classList.remove("bilgi");
+    $("hesapMesaj").textContent = hata.message;
+  }
+});
+
+$("hesapSilForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("hesapSilMesaj").textContent = "";
+  $("hesapSilBtn").disabled = true;
+  try {
+    const onayDeger = $("hesapSilOnayInput").value;
+    await api("/api/hesap", jsonIstek("DELETE", KULLANICI_SIFRE_VAR ? { sifre: onayDeger } : { onayEmail: onayDeger }));
+    location.href = "/login.html";
+  } catch (hata) {
+    $("hesapSilMesaj").textContent = hata.message;
+    $("hesapSilBtn").disabled = false;
+  }
 });
 
 $("ayarForm").addEventListener("submit", async (e) => {
@@ -1466,15 +1808,18 @@ $("bildirimSilEvetBtn").addEventListener("click", async () => {
 
     // --- Tema seçimi ---
     const TEMALAR = [
-      { id: "gece", ad: "Gece Mavisi", renk: "#3b82f6" },
-      { id: "zumrut", ad: "Zümrüt Koyu", renk: "#059669" },
-      { id: "indigo", ad: "Koyu İndigo", renk: "#7c3aed" },
-      { id: "antrasit", ad: "Sıcak Antrasit", renk: "#ea580c" },
+      { id: "gece", ad: "Gece Mavisi", renk: "#3b82f6", bg: "#0b1120" },
+      { id: "zumrut", ad: "Zümrüt Koyu", renk: "#059669", bg: "#071310" },
+      { id: "indigo", ad: "Koyu İndigo", renk: "#7c3aed", bg: "#0f0b1a" },
+      { id: "antrasit", ad: "Sıcak Antrasit", renk: "#ea580c", bg: "#121212" },
     ];
 
     function temaUygula(id) {
-      const gecerli = TEMALAR.some((t) => t.id === id) ? id : "gece";
+      const seciliTema = TEMALAR.find((t) => t.id === id) || TEMALAR[0];
+      const gecerli = seciliTema.id;
       document.documentElement.dataset.tema = gecerli;
+      const temaMeta = document.querySelector('meta[name="theme-color"]');
+      if (temaMeta) temaMeta.setAttribute("content", seciliTema.bg);
       try { localStorage.setItem("abonelik_tema", gecerli); } catch {}
       for (const btn of $("temaListesi").querySelectorAll(".tema-btn")) {
         const secili = btn.dataset.tema === gecerli;
@@ -1503,7 +1848,11 @@ $("bildirimSilEvetBtn").addEventListener("click", async () => {
     async function baslangicYukle() {
       const [ben, ayar] = await Promise.all([api("/api/ben"), api("/api/ayarlar")]);
       KULLANICI_EMAIL = ben.email;
+      KULLANICI_SIFRE_VAR = Boolean(ben.sifreVar);
+      KULLANICI_GOOGLE = Boolean(ben.googleBagli);
+      KULLANICI_OLUSTURMA = ben.olusturma || "";
       $("kullanici").textContent = ben.email;
+      hesapPaneliniGuncelle();
       UYARI_GUNU = ayar.uyariGunu;
       TARAYICI_BILDIRIM = ayar.tarayiciBildirim;
       $("uyariGunu").value = ayar.uyariGunu;
