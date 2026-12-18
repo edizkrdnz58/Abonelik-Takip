@@ -94,6 +94,7 @@ async function tekTurKontrolEt() {
            taksit_sayisi AS taksitSayisi, odenen_taksit AS odenenTaksit
     FROM abonelikler
     WHERE kullanici_id = ?
+      AND durduruldu = 0
       AND NOT (tur = 'odeme' AND taksit_sayisi IS NOT NULL AND odenen_taksit >= taksit_sayisi)
   `);
   const daGonderildi = db.prepare(

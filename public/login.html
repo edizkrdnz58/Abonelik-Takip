@@ -43,6 +43,8 @@
       transition: border-color .15s, background .15s;
     }
     .google-btn:hover { border-color: var(--vurgu); background: var(--vurgu-yumusak); }
+    .yardim-link { text-decoration: underline; text-underline-offset: 2px; }
+    @media (max-width: 600px) { input { font-size: 16px; } }
   </style>
 </head>
 <body>
@@ -89,6 +91,9 @@
       <span>Google ile devam et</span>
     </a>
   </div>
+  <p style="margin-top:20px; text-align:center; font-size:.82rem; opacity:.7">
+    <a href="/gizlilik.html">Gizlilik Politikası</a>
+  </p>
 
   <script>
     const $ = (id) => document.getElementById(id);
@@ -99,8 +104,18 @@
       $("googleKutu").hidden = !googleAktif || (mod !== "giris" && mod !== "kayit");
     }
 
-    function mesajYaz(metin, bilgiMi = false) {
-      $("mesaj").textContent = metin || "";
+    function mesajYaz(metin, bilgiMi = false, yardim = null) {
+      if (yardim && yardim.url && yardim.metin) {
+        const a = document.createElement("a");
+        a.href = yardim.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.className = "yardim-link";
+        a.textContent = yardim.metin;
+        $("mesaj").replaceChildren(metin || "", " ", a);
+      } else {
+        $("mesaj").textContent = metin || "";
+      }
       $("mesaj").classList.toggle("bilgi", Boolean(bilgiMi && metin));
     }
 
@@ -192,7 +207,12 @@
         }
         location.href = "/";
       } catch (hata) {
-        mesajYaz(hata.message);
+        const agHatasi = hata instanceof TypeError || !navigator.onLine;
+        mesajYaz(
+          agHatasi
+            ? "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."
+            : hata.message
+        );
       } finally {
         $("gonder").disabled = false;
       }
@@ -205,7 +225,15 @@
         google_kapali: "Google ile giriş şu anda yapılandırılmamış.",
         google_hata: "Google ile giriş sırasında bir hata oluştu. Tekrar deneyin.",
       };
-      mesajYaz(hataMetinleri[urlHata] || "Giriş yapılamadı.");
+      if (urlHata === "google_hata") {
+        mesajYaz(
+          "Google ile giriş sırasında bir hata oluştu. Tekrar deneyin veya",
+          false,
+          { metin: "Google hesap izinlerini kontrol edin.", url: "https://myaccount.google.com/connections" }
+        );
+      } else {
+        mesajYaz(hataMetinleri[urlHata] || "Giriş yapılamadı.");
+      }
       history.replaceState(null, "", "/login.html");
     }
 

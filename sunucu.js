@@ -14,7 +14,7 @@ if (fs.existsSync(envDosya)) {
 }
 
 const {
-  listele, getir, ekle, guncelle, sil, govdeHazirla,
+  listele, getir, ekle, guncelle, sil, govdeHazirla, durdur, devamEttir,
   odendiKaydet, odemeGeriAl, odemeGecmisiGetir,
   tarihGecerliMi, kalanGunHesapla, ozetHesapla,
   tamamlandiMi, kalanBorcHesapla, sonTaksitTarihi,
@@ -493,6 +493,21 @@ app.post("/api/abonelikler/:id/odendi", async (req, res) => {
 
   await guvenliKontrolEt();
   res.json(sonuc);
+});
+
+app.post("/api/abonelikler/:id/durdur", (req, res) => {
+  const sonuc = durdur(Number(req.params.id), req.kullanici.id);
+  if (!sonuc) return res.status(404).json({ hata: "Kayıt bulunamadı." });
+  if (sonuc.hata) return res.status(400).json({ hata: sonuc.hata });
+  res.json(sonuc.abonelik);
+});
+
+app.post("/api/abonelikler/:id/devam", async (req, res) => {
+  const sonuc = devamEttir(Number(req.params.id), req.kullanici.id);
+  if (!sonuc) return res.status(404).json({ hata: "Kayıt bulunamadı." });
+  if (sonuc.hata) return res.status(400).json({ hata: sonuc.hata });
+  await guvenliKontrolEt();
+  res.json(sonuc.abonelik);
 });
 
 app.post("/api/abonelikler/:id/geri-al", async (req, res) => {

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1120">
+  <title>Gizlilik Politikası - Abonelik Takip</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/tema.css">
+  <script>try { const t = localStorage.getItem("abonelik_tema"); if (t) document.documentElement.dataset.tema = t; } catch {}</script>
+  <style>
+    body { max-width: 720px; margin: 24px auto; padding: 16px; line-height: 1.6; }
+    .kart { background: var(--kart); border: 1px solid var(--kenar); border-radius: 12px; padding: 20px; }
+    .ust-link { display: inline-block; margin-bottom: 14px; font-size: .9rem; text-decoration: none; }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .alt { margin: 0 0 18px; font-size: .85rem; opacity: .7; }
+    h2 { margin: 20px 0 6px; font-size: 1.05rem; }
+    p, ul { margin: 0 0 10px; }
+    ul { padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <a class="ust-link" href="/">← Uygulamaya dön</a>
+  <main class="kart">
+    <h1>Gizlilik Politikası</h1>
+    <p class="alt">Son güncelleme: Aralık 2026 · aboneliktakip.app</p>
+
+    <h2>1. Toplanan Veriler</h2>
+    <ul>
+      <li><strong>Hesap bilgileri:</strong> E-posta adresiniz ve şifreniz (<code>bcrypt</code> ile tek yönlü özetlenerek saklanır; düz metin olarak tutulmaz).</li>
+      <li><strong>Google ile giriş:</strong> "Google ile devam et" kullanıldığında yalnızca doğrulanmış e-posta adresiniz ve Google hesap kimliğiniz (<code>sub</code>) alınır.</li>
+      <li><strong>Uygulama verileri:</strong> Kendi eklediğiniz abonelikler, taksitli ödemeler, ödeme geçmişi, bildirim kayıtları ve hatırlatma tercihleriniz.</li>
+    </ul>
+
+    <h2>2. Verilerin Kullanımı</h2>
+    <p>Verileriniz yalnızca abonelik ve ödeme takibinizi sunmak, istediğiniz hatırlatmaları (site içi, tarayıcı veya e-posta) göndermek ve şifre sıfırlama taleplerini yerine getirmek amacıyla kullanılır. Verileriniz üçüncü taraflara satılmaz, reklam veya profilleme amacıyla paylaşılmaz.</p>
+
+    <h2>3. Çerezler</h2>
+    <p>Uygulama yalnızca oturumunuzun açık kalması (<code>oturum</code>) ve Google giriş güvenliği (<code>oauth_state</code>) için zorunlu, JavaScript erişimine kapalı (<code>httpOnly</code>) çerezler kullanır. Reklam veya takip çerezi kullanılmaz.</p>
+
+    <h2>4. Veri Dışa Aktarma ve Silme Hakları</h2>
+    <p>Giriş yaptıktan sonra <strong>Ayarlar → Hesap</strong> sekmesinden tüm abonelik ve ödeme geçmişi verilerinizi <strong>CSV</strong> veya <strong>JSON</strong> formatında indirebilir, tüm cihazlardaki oturumlarınızı kapatabilir veya hesabınızı tüm ilişkili verilerle birlikte kalıcı olarak silebilirsiniz.</p>
+
+    <h2>5. Güvenlik</h2>
+    <p>Tüm iletişim HTTPS üzerinden şifrelenir; şifreler ve oturum anahtarları özetlenerek saklanır, yazma isteklerinde kaynak (CSRF) doğrulaması ve hız sınırlaması uygulanır.</p>
+  </main>
+</body>
+</html>

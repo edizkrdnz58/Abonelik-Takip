@@ -89,6 +89,7 @@ const odemeSutunlari = {
   taksit_sayisi: "INTEGER",
   odenen_taksit: "INTEGER NOT NULL DEFAULT 0",
   toplam_tutar: "REAL",
+  durduruldu: "INTEGER NOT NULL DEFAULT 0",
 };
 const mevcutAbonelikSutunlari = db.prepare("PRAGMA table_info(abonelikler)").all().map((s) => s.name);
 for (const [ad, tanim] of Object.entries(odemeSutunlari)) {

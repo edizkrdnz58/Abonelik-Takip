@@ -12,7 +12,8 @@ function yuvarla2(sayi) {
 
 const SUTUNLAR = `id, tur, isim, tutar, periyot, periyot_araligi AS periyotAraligi, periyot_yonu AS periyotYonu,
   sonraki_odeme AS sonrakiOdeme, odeme_gunu AS odemeGunu,
-  taksit_sayisi AS taksitSayisi, odenen_taksit AS odenenTaksit, toplam_tutar AS toplamTutar`;
+  taksit_sayisi AS taksitSayisi, odenen_taksit AS odenenTaksit, toplam_tutar AS toplamTutar,
+  durduruldu`;
 
 function tamamlandiMi(a) {
   return a.tur === "odeme" && a.taksitSayisi > 0 && a.odenenTaksit >= a.taksitSayisi;
@@ -120,6 +121,7 @@ function odendiKaydet(id, kullaniciId) {
   const islem = db.transaction(() => {
     const a = getir(id, kullaniciId);
     if (!a) return null;
+    if (a.durduruldu === 1) return { hata: "Dondurulmuş abonelik için ödeme kaydedilemez. Önce devam ettirin." };
     if (tamamlandiMi(a)) return { hata: "Bu ödemenin tüm taksitleri zaten ödendi." };
 
     let taksitNo = null;
@@ -145,6 +147,27 @@ function odendiKaydet(id, kullaniciId) {
   });
 
   return islem();
+}
+
+// Sadece abonelikler dondurulabilir. Devam ettirilince ücret o gün alınır ve yeni periyot günü o gün olur.
+function durdur(id, kullaniciId) {
+  const a = getir(id, kullaniciId);
+  if (!a) return null;
+  if (a.tur !== "abonelik") return { hata: "Yalnızca abonelikler dondurulabilir." };
+  if (a.durduruldu === 1) return { hata: "Abonelik zaten dondurulmuş." };
+  db.prepare("UPDATE abonelikler SET durduruldu = 1 WHERE id = ? AND kullanici_id = ?").run(id, kullaniciId);
+  return { abonelik: getir(id, kullaniciId) };
+}
+
+function devamEttir(id, kullaniciId) {
+  const a = getir(id, kullaniciId);
+  if (!a) return null;
+  if (a.durduruldu !== 1) return { hata: "Abonelik dondurulmuş değil." };
+  const bugun = new Date();
+  const yeniTarih = tarihiMetneCevir(bugun);
+  db.prepare("UPDATE abonelikler SET durduruldu = 0, sonraki_odeme = ?, odeme_gunu = ? WHERE id = ? AND kullanici_id = ?")
+    .run(yeniTarih, bugun.getDate(), id, kullaniciId);
+  return { abonelik: getir(id, kullaniciId) };
 }
 
 function odemeGeriAl(id, kullaniciId, { sonrakiOdeme, gecmisId }) {
@@ -360,10 +383,11 @@ function ozetHesapla(liste) {
   let gecikmisToplam = 0, gecikmisAdet = 0;
   let buAyToplam = 0, buAyAdet = 0;
   let aylikMaliyet = 0, yillikMaliyet = 0;
-  let aboneAdet = 0, odemeAdet = 0, kalanBorc = 0;
+  let aboneAdet = 0, odemeAdet = 0, kalanBorc = 0, durdurulmusAdet = 0;
 
   for (const a of liste) {
     if (tamamlandiMi(a)) continue; // biten ödemeler özete girmez
+    if (a.durduruldu === 1) { durdurulmusAdet++; continue; } // dondurulanlar toplamlara girmez
 
     if (a.tur === "odeme") {
       odemeAdet++;
@@ -390,7 +414,7 @@ function ozetHesapla(liste) {
 
   return {
     toplamAdet: aboneAdet + odemeAdet,
-    aboneAdet, odemeAdet,
+    aboneAdet, odemeAdet, durdurulmusAdet,
     gecikmisToplam, gecikmisAdet,
     buAyToplam, buAyAdet,
     aylikMaliyet,
@@ -407,7 +431,7 @@ function aylikTakvimOlaylari(abonelikler, yil, ay) {
   const olaylar = [];
 
   for (const a of abonelikler) {
-    if (tamamlandiMi(a)) continue;
+    if (tamamlandiMi(a) || a.durduruldu === 1) continue;
     const kalanTaksit =
       a.tur === "odeme" && a.taksitSayisi ? Math.max(0, a.taksitSayisi - a.odenenTaksit) : Infinity;
     if (kalanTaksit <= 0) continue;
@@ -488,7 +512,7 @@ function icsOlustur(abonelikler) {
   ];
 
   for (const a of abonelikler) {
-    if (tamamlandiMi(a)) continue;
+    if (tamamlandiMi(a) || a.durduruldu === 1) continue;
     const tutar = a.tutar.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const turEtiket = a.tur === "odeme" ? "Ödeme" : "Abonelik";
     const taksit =
@@ -521,7 +545,7 @@ function icsOlustur(abonelikler) {
 }
 
 module.exports = {
-  listele, getir, ekle, guncelle, tarihGuncelle, sil, govdeHazirla,
+  listele, getir, ekle, guncelle, tarihGuncelle, sil, govdeHazirla, durdur, devamEttir,
   odendiKaydet, odemeGeriAl, odemeGecmisiGetir,
   tarihiMetneCevir, tarihGecerliMi, kalanGunHesapla, sonrakiTarihHesapla,
   dogrula, aylikKarsiligi, ozetHesapla,

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1120">
+  <title>Bağlantı Yok - Abonelik Takip</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/tema.css">
+  <style>
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 16px; box-sizing: border-box; background: #0b1120; color: #e5e7eb;
+    }
+    .kutu {
+      max-width: 380px; width: 100%; text-align: center; padding: 24px 20px;
+      border-radius: 14px; background: var(--kart, #111827); border: 1px solid var(--kenar, #2a364c);
+    }
+    h1 { margin: 12px 0 8px; font-size: 1.25rem; }
+    p { margin: 0 0 18px; font-size: .92rem; opacity: .78; line-height: 1.5; }
+    button {
+      font: inherit; padding: 9px 18px; border-radius: 8px; cursor: pointer;
+      background: var(--vurgu, #3b82f6); color: #fff; border: none; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="kutu">
+    <svg width="52" height="52" viewBox="0 0 512 512" aria-hidden="true">
+      <rect width="512" height="512" rx="112" fill="#0b1120"/>
+      <circle cx="256" cy="256" r="150" fill="none" stroke="#1a2334" stroke-width="46"/>
+      <circle cx="256" cy="256" r="150" fill="none" stroke="#3b82f6" stroke-width="46" stroke-linecap="round" stroke-dasharray="620 945" transform="rotate(-90 256 256)"/>
+      <circle cx="256" cy="256" r="150" fill="none" stroke="#38bdf8" stroke-width="46" stroke-linecap="round" stroke-dasharray="220 945" stroke-dashoffset="-660" transform="rotate(-90 256 256)"/>
+      <path d="M204 260l38 38 72-78" fill="none" stroke="#e5e7eb" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1>İnternet bağlantısı yok</h1>
+    <p>Abonelik ve ödeme bilgilerinize ulaşmak için aktif bir internet bağlantısı gerekiyor.</p>
+    <button id="tekrarBtn" type="button">Tekrar dene</button>
+  </main>
+  <script>
+    document.getElementById("tekrarBtn").addEventListener("click", () => location.reload());
+  </script>
+</body>
+</html>
